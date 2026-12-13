@@ -39,14 +39,14 @@ Checked by trying the app with a few friends, as Version 1 collects no usage dat
 ## MVP scope
 **MVP** means the smallest version worth using.
 
-**In Version 1:** create a trip, add friends and expenses, see balances and who pays whom. Data is saved in this browser only.
+**In Version 1:** create a trip, add friends and expenses, see balances and who pays whom. Data is saved online, so a trip is shared by everyone with its link.
 
-**Later step:** move the data online so the link works on every phone.
+**Later step:** put the app on the web so friends can open the link on their phones.
 
 **Out of scope:** login, moving real money, other currencies, unequal splits.
 
 ## Assumptions
-- One phone, held by the organiser or passed around, is enough for Version 1.
+- Everyone has internet when adding or checking expenses.
 - Everyone with the link is trusted to add and change things.
 - Each expense has one payer and is split equally among the chosen people.
 - The payer does not have to be one of the people sharing the expense.
@@ -65,7 +65,7 @@ Checked by trying the app with a few friends, as Version 1 collects no usage dat
 - Tap a person to see exactly whom they have to pay and how much (or who has to pay them), for example "Neha pays Priya ₹600 and Arjun ₹150".
 - Clear messages for missing or wrong entries.
 - Phone-first layout.
-- Data stays after closing and reopening the browser.
+- Data stays online and is the same for everyone with the link.
 - Mark a suggested payment as paid (with undo), so balances update.
 
 ### Nice-to-have

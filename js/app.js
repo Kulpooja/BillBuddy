@@ -50,6 +50,18 @@
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3500);
   }
 
+  // Runs a save. The button is off while waiting; if it fails, what was typed stays on screen.
+  function act(button, work, then) {
+    var here = location.hash;
+    button.disabled = true;
+    work.then(function () {
+      if (location.hash === here) then();
+    }).catch(function (e) {
+      button.disabled = false;
+      var box = $(".error");
+      if (box) { box.textContent = e.message; box.scrollIntoView({ block: "center" }); } else toast(e.message);
+    });
+  }
   function topBar(backTo, title, sub) {
     return '<header class="bar"><a class="round" href="' + backTo + '" aria-label="Back">' + icon("back") + "</a>" +
       "<div><h1>" + esc(title) + "</h1>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + '</div><span class="round ghost"></span></header>';
@@ -67,23 +79,23 @@
 
   /* ---------- Trips list ---------- */
   function tripsScreen() {
-    var trips = S.trips();
+    var trips = S.seen();
     if (!trips.length) return createScreen();
     app.innerHTML =
       '<header class="title"><div><p>Split with friends</p><h1>Your trips</h1></div>' + themeButton() + "</header>" +
       '<ul class="rows">' + trips.map(function (t) {
         return '<li><a class="row" href="#/trip/' + t.id + '"><span class="badge-icon">' + icon("people") + "</span>" +
-          '<span class="grow"><b>' + esc(t.name) + "</b><small>" + plural(t.friends.length, "friend") + " · " +
-          plural(t.expenses.length, "expense") + "</small></span>" + icon("arrow") + "</a></li>";
+          '<span class="grow"><b>' + esc(t.name) + "</b><small>" + plural(t.friends, "friend") + " · " +
+          plural(t.expenses, "expense") + "</small></span>" + icon("arrow") + "</a></li>";
       }).join("") + "</ul>" +
       '<footer class="bottom"><a class="pill" href="#/new">' + icon("plus") + "Create a trip</a></footer>";
   }
 
   /* ---------- Create a trip ---------- */
-  var draft = { name: "", friends: [] };
+  var draft = { name: "", friends: [] }, draftCount = 0;
 
   function createScreen() {
-    var hasTrips = S.trips().length > 0;
+    var hasTrips = S.seen().length > 0;
     app.innerHTML =
       (hasTrips ? topBar("#/", "Create a trip") : '<header class="title"><div><p>Split with friends</p><h1>Create a trip</h1></div>' + themeButton() + "</header>") +
       '<label for="trip-name">Trip name</label>' +
@@ -105,7 +117,7 @@
       var name = $("#friend").value.trim();
       var problem = nameProblem(name, draft.friends);
       if (problem) { $(".error").textContent = problem; return; }
-      draft.friends.push({ id: S.newId(), name: name });
+      draft.friends.push({ id: "d" + (++draftCount), name: name });
       createScreen();
       $("#friend").focus();
     });
@@ -118,10 +130,11 @@
       var name = draft.name.trim();
       if (!name) { $(".error").textContent = "Give your trip a name."; return; }
       if (draft.friends.length < 2) { $(".error").textContent = "Add at least 2 friends, including you."; return; }
-      var trip = { id: S.newId(), name: name, friends: draft.friends, expenses: [], payments: [], createdAt: Date.now() };
-      if (!S.save(trip)) return;
-      draft = { name: "", friends: [] };
-      go("#/trip/" + trip.id);
+      var code;
+      act($("#create"), S.createTrip(name, draft.friends.map(function (f) { return f.name; })).then(function (c) { code = c; }), function () {
+        draft = { name: "", friends: [] };
+        go("#/trip/" + code);
+      });
     });
   }
 
@@ -167,7 +180,7 @@
     }
     on("[data-share]", "click", function () {
       var link = location.href;
-      var done = function () { toast("Link copied. For now it opens only in this browser."); };
+      var done = function () { toast("Link copied. Anyone with it can see and change this trip."); };
       var manual = function () { prompt("Copy this link:", link); };
       if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, manual); else manual();
     });
@@ -230,21 +243,15 @@
         !title ? "Say what it was for." :
         !ids.length ? "Choose at least one person to split between." : "";
       if (problem) { $(".error").textContent = problem; $(".error").scrollIntoView({ block: "center" }); return; }
-      var fresh = S.trip(trip.id);
       var item = {
-        id: expense ? expense.id : S.newId(), title: title, amount: amount,
-        payer: $('input[name="payer"]:checked').value, split: ids,
-        createdAt: expense ? expense.createdAt : Date.now()
+        id: expense ? expense.id : null, title: title, amount: amount,
+        payer: $('input[name="payer"]:checked').value, split: ids
       };
-      var i = fresh.expenses.findIndex(function (x) { return x.id === item.id; });
-      if (i < 0) fresh.expenses.push(item); else fresh.expenses[i] = item;
-      if (S.save(fresh)) go(base);
+      act($("#save"), S.saveExpense(trip.id, item), function () { go(base); });
     });
     if (expense) $("#delete").addEventListener("click", function () {
       if (!confirm("Delete “" + expense.title + "”?")) return;
-      var fresh = S.trip(trip.id);
-      fresh.expenses = fresh.expenses.filter(function (x) { return x.id !== expense.id; });
-      if (S.save(fresh)) go(base);
+      act($("#delete"), S.deleteExpense(trip.id, expense.id), function () { go(base); });
     });
   }
 
@@ -270,22 +277,15 @@
       }).join("") + "</ul>" : "");
 
     on("[data-pay]", "click", function (e) {
-      var t = list[Number(e.currentTarget.getAttribute("data-pay"))];
-      var fresh = S.trip(trip.id);
-      // Another tab may have changed things: only record a transfer that is still due.
-      var due = M.transfers(fresh).some(function (x) { return x.from === t.from && x.to === t.to && x.amount === t.amount; });
-      if (due) {
-        fresh.payments.push({ id: S.newId(), from: t.from, to: t.to, amount: t.amount, createdAt: Date.now() });
-        S.save(fresh);
-      }
-      render();
+      var button = e.currentTarget, t = list[Number(button.getAttribute("data-pay"))];
+      button.disabled = true;
+      // The database refuses if someone else changed the trip meanwhile, so nothing is paid twice.
+      S.addPayment(trip.id, t, trip.version).catch(function (err) { toast(err.message); }).then(render);
     });
     on("[data-undo]", "click", function (e) {
-      var id = e.currentTarget.getAttribute("data-undo");
-      var fresh = S.trip(trip.id);
-      fresh.payments = fresh.payments.filter(function (p) { return p.id !== id; });
-      S.save(fresh);
-      render();
+      var button = e.currentTarget;
+      button.disabled = true;
+      S.deletePayment(trip.id, button.getAttribute("data-undo")).catch(function (err) { toast(err.message); }).then(render);
     });
   }
 
@@ -326,20 +326,16 @@
 
     $("#add-friend").addEventListener("submit", function (e) {
       e.preventDefault();
-      var name = $("#friend").value.trim(), fresh = S.trip(trip.id);
-      var problem = nameProblem(name, fresh.friends);
+      var name = $("#friend").value.trim();
+      var problem = nameProblem(name, trip.friends);
       if (problem) { $(".error").textContent = problem; return; }
-      fresh.friends.push({ id: S.newId(), name: name });
-      S.save(fresh);
-      render();
-      $("#friend").focus();
+      act($("#add-friend button"), S.addFriend(trip.id, name), function () {
+        render().then(function () { if ($("#friend")) $("#friend").focus(); });
+      });
     });
     on("[data-remove]", "click", function (e) {
-      var id = e.currentTarget.getAttribute("data-remove");
-      var fresh = S.trip(trip.id);
-      fresh.friends = fresh.friends.filter(function (f) { return f.id !== id; });
-      S.save(fresh);
-      render();
+      var button = e.currentTarget;
+      act(button, S.removeFriend(trip.id, button.getAttribute("data-remove")), render);
     });
   }
 
@@ -347,18 +343,30 @@
     app.innerHTML =
       '<header class="title"><div><p>Split with friends</p></div></header>' +
       '<section class="card center"><span class="badge-icon big warm">' + icon("lost") + "</span><h2>Trip not found</h2>" +
-      "<p>This trip is not saved in this browser. For now, a trip link works only on the device and browser where the trip was made.</p>" +
+      "<p>Check that you have the whole link. A trip link ends in a long code.</p>" +
       '<a class="pill" href="#/new">Create a new trip</a><a class="pill quiet" href="#/">Go to my trips</a></section>';
   }
 
+  function offlineScreen(code) {
+    var known = S.seen().filter(function (t) { return t.id === code; })[0];
+    app.innerHTML =
+      '<header class="title"><div><p><a href="#/">Split with friends</a></p></div></header>' +
+      '<section class="card center"><span class="badge-icon big warm">' + icon("lost") + "</span><h2>No internet, try again</h2>" +
+      "<p>Looks like you’re offline. Check your connection to see the latest " + esc(known ? known.name : "trip") + " expenses.</p>" +
+      '<button type="button" class="pill" data-retry>Try again</button></section>';
+    on("[data-retry]", "click", function () { shown = ""; render(); });
+  }
+
   /* ---------- Which screen ---------- */
-  function render() {
-    var parts = location.hash.replace(/^#\/?/, "").split("/");
-    if (parts[0] === "new") return createScreen();
-    if (parts[0] !== "trip") return tripsScreen();
-    var trip = S.trip(parts[1]);
-    if (!trip) return notFoundScreen();
-    var page = parts[2], id = parts[3];
+  var turn = 0;     // only the latest request may draw
+  var shown = "";   // the address now on screen
+  var data = "";    // the trip as last drawn
+
+  function route() { return location.hash.replace(/^#\/?/, "").split("/"); }
+
+  function draw(trip) {
+    var parts = route(), page = parts[2], id = parts[3];
+    data = JSON.stringify(trip);
     if (!page) return tripScreen(trip);
     if (page === "add") return expenseScreen(trip, null);
     if (page === "edit") {
@@ -370,6 +378,39 @@
     if (page === "person" && trip.friends.some(function (f) { return f.id === id; })) return personScreen(trip, id);
     return tripScreen(trip);
   }
+
+  function render() {
+    var parts = route(), mine = ++turn, here = location.hash;
+    if (parts[0] !== "trip") {
+      shown = here;
+      if (parts[0] === "new") createScreen(); else tripsScreen();
+      return Promise.resolve();
+    }
+    if (shown !== here) app.innerHTML = '<p class="hint" role="status">Loading…</p>';
+    return S.get(parts[1]).then(function (trip) {
+      if (mine !== turn) return;
+      shown = here;
+      if (!trip) return notFoundScreen();
+      S.remember(trip);
+      draw(trip);
+    }, function (e) {
+      if (mine !== turn) return;
+      if (e.offline) offlineScreen(parts[1]); else notFoundScreen();
+      shown = "";
+    });
+  }
+
+  // Show friends' changes: check again now and then on screens where nothing is being typed.
+  function refresh() {
+    var parts = route(), mine = turn, here = location.hash;
+    var reading = !parts[2] || parts[2] === "settle" || parts[2] === "person";
+    if (parts[0] !== "trip" || !reading || shown !== here || document.hidden) return;
+    S.get(parts[1]).then(function (trip) {
+      if (mine === turn && trip && location.hash === here && JSON.stringify(trip) !== data) { S.remember(trip); draw(trip); }
+    }, function () { /* offline: keep what is on screen */ });
+  }
+  setInterval(refresh, 10000);
+  document.addEventListener("visibilitychange", refresh);
 
   function setTheme(name) {
     document.documentElement.setAttribute("data-theme", name);

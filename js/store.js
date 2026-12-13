@@ -1,40 +1,50 @@
-// Saving and loading. Version 1 keeps everything in this browser (localStorage).
-// The online store will replace this file in a later step.
+// Saving and loading. Trips live online (Supabase); every request needs the trip's secret code.
+// This browser only remembers which trips it has opened, for the "Your trips" list.
 (function () {
-  var KEY = "split-with-friends.v1";
+  var SEEN = "split-with-friends.seen";
 
-  function load() {
-    var raw = null;
-    try {
-      raw = localStorage.getItem(KEY);
-      var data = raw ? JSON.parse(raw) : null;
-      if (data && Array.isArray(data.trips)) return data;
-    } catch (e) { /* unreadable: handled below */ }
-    // Keep a copy of anything unreadable so it is never silently lost.
-    if (raw) { try { localStorage.setItem(KEY + ".backup", raw); } catch (e) {} }
-    return { trips: [] };
+  function call(action, values) {
+    var options = {
+      method: "POST",
+      headers: { apikey: window.CONFIG.key, "Content-Type": "application/json" },
+      body: JSON.stringify(values)
+    };
+    if (window.AbortSignal && AbortSignal.timeout) options.signal = AbortSignal.timeout(12000);
+    var offline = function () { var e = new Error("No internet, try again."); e.offline = true; throw e; };
+    return fetch(window.CONFIG.url + "/rest/v1/rpc/" + action, options).then(function (res) {
+      if (res.status >= 500) return offline();
+      return res.text().then(function (text) {
+        var data = text ? JSON.parse(text) : null;
+        // P0001 marks the messages our own database rules write for people to read.
+        if (!res.ok) throw new Error(data && data.code === "P0001" ? data.message : "Something went wrong. Please try again.");
+        return data;
+      });
+    }, offline);
   }
 
-  function write(data) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      alert("Could not save. Your browser may be in private mode or out of space.");
-      return false;
-    }
+  function seen() {
+    try { return JSON.parse(localStorage.getItem(SEEN)) || []; } catch (e) { return []; }
   }
 
   window.Store = {
-    KEY: KEY,
-    newId: function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
-    trips: function () { return load().trips; },
-    trip: function (id) { return load().trips.filter(function (t) { return t.id === id; })[0] || null; },
-    save: function (trip) {
-      var data = load();
-      var i = data.trips.findIndex(function (t) { return t.id === trip.id; });
-      if (i < 0) data.trips.unshift(trip); else data.trips[i] = trip;
-      return write(data);
-    }
+    seen: seen,
+    remember: function (trip) {
+      var list = seen(), item = { id: trip.id, name: trip.name, friends: trip.friends.length, expenses: trip.expenses.length };
+      var i = list.findIndex(function (t) { return t.id === trip.id; });
+      if (i < 0) list.unshift(item); else list[i] = item;
+      try { localStorage.setItem(SEEN, JSON.stringify(list)); } catch (e) { /* private mode: the link still works */ }
+    },
+    get: function (code) { return call("get_trip", { p_code: code }); },
+    createTrip: function (name, friends) { return call("create_trip", { p_name: name, p_friends: friends }); },
+    addFriend: function (code, name) { return call("add_friend", { p_code: code, p_name: name }); },
+    removeFriend: function (code, id) { return call("remove_friend", { p_code: code, p_friend: id }); },
+    saveExpense: function (code, e) {
+      return call("save_expense", { p_code: code, p_expense: e.id, p_title: e.title, p_amount: e.amount, p_payer: e.payer, p_split: e.split });
+    },
+    deleteExpense: function (code, id) { return call("delete_expense", { p_code: code, p_expense: id }); },
+    addPayment: function (code, t, version) {
+      return call("add_payment", { p_code: code, p_from: t.from, p_to: t.to, p_amount: t.amount, p_version: version });
+    },
+    deletePayment: function (code, id) { return call("delete_payment", { p_code: code, p_payment: id }); }
   };
 })();

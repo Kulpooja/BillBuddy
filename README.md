@@ -3,7 +3,7 @@
 Track shared spending on a group trip and see who pays whom.
 
 ## Open it
-Double-click `index.html`. Nothing to install.
+Double-click `index.html`. Nothing to install. It needs the internet.
 
 ## What it does
 - Create a trip and add friends
@@ -12,9 +12,9 @@ Double-click `index.html`. Nothing to install.
 - Settle up and mark payments as paid
 
 ## Good to know (Version 1)
-- Trips are saved only in the browser you use. A trip link does not work on another phone yet.
-- Clearing the browser's data deletes your trips.
-- Opening the file directly and opening it from a local address keep separate data.
+- Trips are saved online. Anyone with a trip link can see and change that trip. The long code stops strangers guessing it, but it is not real privacy.
+- Share the trip link from the web version of the app. A link copied while running it on your own computer will not open for friends.
+- "Your trips" lists only the trips opened in that browser. Keep the link.
 
 ## Check the maths
 Open `tests/calculations.html`.
