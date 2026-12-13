@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Money checks</title>
+<h1>Money checks</h1>
+<pre id="out">Running…</pre>
+<script src="../js/money.js"></script>
+<script>
+  var lines = [], failed = 0;
+  function check(name, got, want) {
+    var ok = JSON.stringify(got) === JSON.stringify(want);
+    if (!ok) failed++;
+    lines.push((ok ? "PASS  " : "FAIL  ") + name + (ok ? "" : "  got " + JSON.stringify(got)));
+  }
+  var M = window.Money;
+  function trip(names, expenses, payments) {
+    return { friends: names.map(function (n) { return { id: n }; }), expenses: expenses, payments: payments || [] };
+  }
+  function exp(payer, amount, split) { return { payer: payer, amount: amount, split: split }; }
+  function balances(t) { var s = M.summary(t), o = {}; Object.keys(s).forEach(function (k) { o[k] = s[k].balance; }); return o; }
+
+  check("₹100 among 3 is 34, 33, 33", M.split(100, ["a", "b", "c"]), { a: 34, b: 33, c: 33 });
+
+  // Hand calculation: Aarav pays 2400 for all four; Diya pays 900 for Diya, Kabir, Meera.
+  var all = ["Aarav", "Diya", "Kabir", "Meera"];
+  var t = trip(all, [exp("Aarav", 2400, all), exp("Diya", 900, ["Diya", "Kabir", "Meera"])]);
+  check("balances match hand calculation", balances(t), { Aarav: 1800, Diya: 0, Kabir: -900, Meera: -900 });
+  check("who pays whom", M.transfers(t), [{ from: "Kabir", to: "Aarav", amount: 900 }, { from: "Meera", to: "Aarav", amount: 900 }]);
+  check("paid and share for Diya", [M.summary(t).Diya.paid, M.summary(t).Diya.share], [900, 900]);
+
+  var paid = trip(all, t.expenses, M.transfers(t));
+  check("after every suggested payment, all balances are 0", balances(paid), { Aarav: 0, Diya: 0, Kabir: 0, Meera: 0 });
+  check("nothing left to pay", M.transfers(paid), []);
+
+  check("payer outside the split", balances(trip(["a", "b"], [exp("a", 50, ["b"])])), { a: 50, b: -50 });
+
+  // Many random trips: balances total 0, payments settle everyone, at most people minus 1 payments.
+  var seed = 7, bad = 0;
+  function rand(n) { seed = (seed * 16807) % 2147483647; return seed % n; }
+  for (var r = 0; r < 500; r++) {
+    var names = "abcdefghij".slice(0, 2 + rand(9)).split(""), list = [];
+    for (var i = 0; i < 1 + rand(12); i++) {
+      var who = names.filter(function () { return rand(2); });
+      list.push(exp(names[rand(names.length)], 1 + rand(50000), who.length ? who : names));
+    }
+    var x = trip(names, list), pays = M.transfers(x);
+    var sum = Object.values(balances(x)).reduce(function (a, b) { return a + b; }, 0);
+    var after = Object.values(balances(trip(names, list, pays)));
+    if (sum !== 0 || after.some(Boolean) || pays.length > names.length - 1 || pays.some(function (p) { return !Number.isInteger(p.amount) || p.amount <= 0; })) bad++;
+  }
+  check("500 random trips settle to zero in whole rupees", bad, 0);
+
+  check("amount: 2,400", M.parseAmount("2,400"), 2400);
+  check("amount: paise, zero, negative, words are refused", ["12.5", "0", "-4", "ten", ""].map(M.parseAmount), [null, null, null, null, null]);
+  check("Indian number format", M.rupees(1234567), "₹12,34,567");
+
+  document.getElementById("out").textContent = lines.join("\n") + "\n\n" + (failed ? failed + " FAILED" : "ALL " + lines.length + " PASSED");
+</script>

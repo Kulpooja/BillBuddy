@@ -1,0 +1,10 @@
+# Personal Claude settings
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Secrets and clutter
+.env
+.env.*
+*.key
+.DS_Store

@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Empty State — Split with friends</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'indigo-pill': '#5B5D8C',
+        'on-indigo-pill': '#FFFFFF',
+        'slate-hero': '#566B85',
+        'on-slate-hero': '#FFFFFF',
+        'terracotta-hero': '#E3A997',
+        'on-terracotta-hero': '#2A150E',
+        'sage-badge': '#74B48B',
+        'on-sage-badge': '#0A2816',
+        'light-primary': '#3E536C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#566B85',
+        'light-on-primary-container': '#DEEBFF',
+        'light-secondary': '#815344',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEC1AE',
+        'light-on-secondary-container': '#4B261A',
+        'light-tertiary': '#1B5C3A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#94D5AA',
+        'light-on-tertiary-container': '#00391F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF8FE',
+        'light-on-background': '#1B1B1F',
+        'light-surface': '#FBF8FE',
+        'light-surface-dim': '#DCD9DF',
+        'light-surface-bright': '#FBF8FE',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F2F8',
+        'light-surface-container': '#F0EDF2',
+        'light-surface-container-high': '#EAE7ED',
+        'light-surface-container-highest': '#E4E1E7',
+        'light-on-surface': '#1B1B1F',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C4C6CD',
+        'light-inverse-surface': '#303034',
+        'light-inverse-on-surface': '#F3EFF5',
+        'light-inverse-primary': '#B3C8E6',
+        'dark-primary': '#B3C8E6',
+        'dark-on-primary': '#1C3249',
+        'dark-primary-container': '#566B85',
+        'dark-on-primary-container': '#DEEBFF',
+        'dark-secondary': '#F5B9A6',
+        'dark-on-secondary': '#4B261A',
+        'dark-secondary-container': '#663C2E',
+        'dark-on-secondary-container': '#FFDBD0',
+        'dark-tertiary': '#94D5AA',
+        'dark-on-tertiary': '#00391F',
+        'dark-tertiary-container': '#367551',
+        'dark-on-tertiary-container': '#B6F9CC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131317',
+        'dark-on-background': '#E4E1E7',
+        'dark-surface': '#131317',
+        'dark-surface-dim': '#131317',
+        'dark-surface-bright': '#39393D',
+        'dark-surface-container-lowest': '#0E0E12',
+        'dark-surface-container-low': '#1B1B1F',
+        'dark-surface-container': '#1F1F23',
+        'dark-surface-container-high': '#2A292E',
+        'dark-surface-container-highest': '#353439',
+        'dark-on-surface': '#E4E1E7',
+        'dark-surface-variant': '#43474D',
+        'dark-on-surface-variant': '#C4C6CD',
+        'dark-outline': '#8E9197',
+        'dark-outline-variant': '#43474D',
+        'dark-inverse-surface': '#E4E1E7',
+        'dark-inverse-on-surface': '#303034',
+        'dark-inverse-primary': '#4B6079',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[430px] mx-auto px-page-margin pt-gutter-lg pb-32 flex flex-col gap-section" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Split with friends</span>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Coorg Weekend ’26</h1>
+      </div>
+      <button type="button" aria-label="Trip members" class="w-12 h-12 rounded-full bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+      </button>
+    </header>
+
+    <!-- Zero Total Card -->
+    <section aria-label="Trip total">
+      <article class="rounded-2xl bg-slate-hero text-on-slate-hero p-gutter-xl flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-slate-hero">Total spent</span>
+          <p data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile tabular-nums">₹0</p>
+        </div>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface text-dark-on-surface font-label text-label-sm">
+          <span data-design-text-token="label-sm">4 friends</span>
+        </span>
+      </article>
+    </section>
+
+    <!-- Empty Expenses State -->
+    <section aria-label="No expenses yet" class="flex-1 flex flex-col justify-center">
+      <div class="rounded-2xl bg-dark-surface-container p-section flex flex-col items-center text-center gap-gutter-lg">
+        <div class="w-16 h-16 rounded-full bg-dark-surface-container-high text-dark-secondary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[32px]" aria-hidden="true">receipt_long</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs max-w-prose">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">No expenses yet</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant text-pretty">
+            Add your first cab ride, homestay booking, or chai stop to start tracking who owes whom.
+          </p>
+        </div>
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-gutter-xl rounded-full bg-indigo-pill text-on-indigo-pill font-label text-label-lg transition-transform duration-state-change ease-state-change active:scale-95">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_circle</span>
+          <span data-design-text-token="label-lg">Add first expense</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+
+</body></html>

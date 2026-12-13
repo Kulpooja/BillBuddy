@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Expense — Split with friends</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'indigo-pill': '#5B5D8C',
+        'on-indigo-pill': '#FFFFFF',
+        'slate-hero': '#566B85',
+        'on-slate-hero': '#FFFFFF',
+        'terracotta-hero': '#E3A997',
+        'on-terracotta-hero': '#2A150E',
+        'sage-badge': '#74B48B',
+        'on-sage-badge': '#0A2816',
+        'light-primary': '#3E536C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#566B85',
+        'light-on-primary-container': '#DEEBFF',
+        'light-secondary': '#815344',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEC1AE',
+        'light-on-secondary-container': '#4B261A',
+        'light-tertiary': '#1B5C3A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#94D5AA',
+        'light-on-tertiary-container': '#00391F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF8FE',
+        'light-on-background': '#1B1B1F',
+        'light-surface': '#FBF8FE',
+        'light-surface-dim': '#DCD9DF',
+        'light-surface-bright': '#FBF8FE',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F2F8',
+        'light-surface-container': '#F0EDF2',
+        'light-surface-container-high': '#EAE7ED',
+        'light-surface-container-highest': '#E4E1E7',
+        'light-on-surface': '#1B1B1F',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C4C6CD',
+        'light-inverse-surface': '#303034',
+        'light-inverse-on-surface': '#F3EFF5',
+        'light-inverse-primary': '#B3C8E6',
+        'dark-primary': '#B3C8E6',
+        'dark-on-primary': '#1C3249',
+        'dark-primary-container': '#566B85',
+        'dark-on-primary-container': '#DEEBFF',
+        'dark-secondary': '#F5B9A6',
+        'dark-on-secondary': '#4B261A',
+        'dark-secondary-container': '#663C2E',
+        'dark-on-secondary-container': '#FFDBD0',
+        'dark-tertiary': '#94D5AA',
+        'dark-on-tertiary': '#00391F',
+        'dark-tertiary-container': '#367551',
+        'dark-on-tertiary-container': '#B6F9CC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131317',
+        'dark-on-background': '#E4E1E7',
+        'dark-surface': '#131317',
+        'dark-surface-dim': '#131317',
+        'dark-surface-bright': '#39393D',
+        'dark-surface-container-lowest': '#0E0E12',
+        'dark-surface-container-low': '#1B1B1F',
+        'dark-surface-container': '#1F1F23',
+        'dark-surface-container-high': '#2A292E',
+        'dark-surface-container-highest': '#353439',
+        'dark-on-surface': '#E4E1E7',
+        'dark-surface-variant': '#43474D',
+        'dark-on-surface-variant': '#C4C6CD',
+        'dark-outline': '#8E9197',
+        'dark-outline-variant': '#43474D',
+        'dark-inverse-surface': '#E4E1E7',
+        'dark-inverse-on-surface': '#303034',
+        'dark-inverse-primary': '#4B6079',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[430px] mx-auto px-page-margin pt-gutter-lg pb-32 flex flex-col gap-section" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Task Flow Header -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <button type="button" aria-label="Close" class="w-12 h-12 rounded-full bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-dark-surface-bright">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <div class="flex flex-col items-center">
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Add expense</h1>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Goa Roadtrip ’26</span>
+      </div>
+      <div class="w-12 h-12" aria-hidden="true"></div>
+    </header>
+
+    <!-- Amount in Rupees Hero Input -->
+    <section aria-label="Expense amount" class="rounded-2xl bg-slate-hero text-on-slate-hero p-gutter-xl flex flex-col gap-gutter-sm">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-on-slate-hero">Amount in rupees</span>
+      <label class="flex items-center gap-gutter-sm">
+        <span class="font-display text-display-lg-mobile text-on-slate-hero">₹</span>
+        <input type="text" inputmode="decimal" value="2,400" aria-label="Amount in rupees" class="w-full bg-transparent border-0 p-0 font-display text-display-lg-mobile tabular-nums text-on-slate-hero placeholder:text-on-slate-hero/60 focus:ring-0 focus:outline-none">
+      </label>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-slate-hero">₹600 per person · 4 selected</span>
+    </section>
+
+    <!-- What For Input -->
+    <section aria-label="Expense description" class="flex flex-col gap-gutter-md">
+      <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="w-full flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">What for?</span>
+        <input type="text" value="Kayaking at Palolem" placeholder="e.g. Dinner, Fuel, Stay" class="w-full min-h-[52px] rounded-md bg-dark-surface-container border border-dark-outline-variant px-gutter-lg text-body-lg text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/30 focus:outline-none">
+      </label>
+    </section>
+
+    <!-- Who Paid Selector -->
+    <section aria-label="Who paid" class="flex flex-col gap-gutter-md">
+      <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Who paid?</h2>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" aria-pressed="true" class="min-h-12 px-gutter-lg rounded-full bg-indigo-pill text-on-indigo-pill font-label text-label-lg flex items-center justify-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-lg">Aarav</span>
+        </button>
+        <button type="button" aria-pressed="false" class="min-h-12 px-gutter-lg rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-lg flex items-center justify-center">
+          <span data-design-text-token="label-lg">Diya</span>
+        </button>
+        <button type="button" aria-pressed="false" class="min-h-12 px-gutter-lg rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-lg flex items-center justify-center">
+          <span data-design-text-token="label-lg">Kabir</span>
+        </button>
+        <button type="button" aria-pressed="false" class="min-h-12 px-gutter-lg rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-lg flex items-center justify-center">
+          <span data-design-text-token="label-lg">Meera</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Split Between -->
+    <section aria-label="Split between" class="flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Split between</h2>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-tertiary">Equal split</span>
+      </div>
+
+      <ul class="flex flex-col gap-gutter-sm">
+        <li>
+          <button type="button" aria-pressed="true" class="w-full min-h-[60px] rounded-lg bg-dark-surface-container px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[22px] text-sage-badge" aria-hidden="true">check_box</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Aarav</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums text-dark-on-surface">₹600</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" aria-pressed="true" class="w-full min-h-[60px] rounded-lg bg-dark-surface-container px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[22px] text-sage-badge" aria-hidden="true">check_box</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Diya</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums text-dark-on-surface">₹600</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" aria-pressed="true" class="w-full min-h-[60px] rounded-lg bg-dark-surface-container px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[22px] text-sage-badge" aria-hidden="true">check_box</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Kabir</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums text-dark-on-surface">₹600</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" aria-pressed="true" class="w-full min-h-[60px] rounded-lg bg-dark-surface-container px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[22px] text-sage-badge" aria-hidden="true">check_box</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Meera</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums text-dark-on-surface">₹600</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Sticky Save CTA -->
+  <div class="fixed bottom-4 left-0 right-0 z-20 px-page-margin">
+    <div class="max-w-[390px] mx-auto">
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 px-section rounded-full bg-indigo-pill text-on-indigo-pill font-label text-label-lg transition-transform duration-state-change ease-state-change active:scale-95">
+        <span data-design-text-token="label-lg">Save expense · ₹2,400</span>
+      </button>
+    </div>
+  </div>
+
+
+</body></html>
