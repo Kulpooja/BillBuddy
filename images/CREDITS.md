@@ -1,8 +1,8 @@
-# Photo credits
+# Trip photos
 
-From Wikimedia Commons, resized for the app.
+From Wikimedia Commons, resized for the app. All are public domain or CC0, so no on-screen credit is needed.
 
-- `manali/rohtang.jpg`: Snow peaks at Rohtang Pass, by Saad Faruque from Bangalore, India, CC BY 2.0. https://commons.wikimedia.org/wiki/File:Rohtang_Pass_2011_IMG_9715_(6908139669).jpg
-- `manali/solang.jpg`: Paragliding in Solang Valley, by Vyacheslav Argenberg, CC BY 4.0. https://commons.wikimedia.org/wiki/File:Solang_Valley,_Paragliding,_India.jpg
-- `manali/beas.jpg`: Beas river at Manali, by In Transit, CC BY 4.0. https://commons.wikimedia.org/wiki/File:Beas_River_at_Nehru_Kund,_Manali_(1).jpg
-- `manali/forest.jpg`: Pine forest in the Kullu Valley, by Vyacheslav Argenberg, CC BY 4.0. https://commons.wikimedia.org/wiki/File:Kullu_Valley,_Pine_and_deodar_forest,_India.jpg
+- `manali/rohtang-pass.jpg`: Snow peaks at Rohtang Pass. Public domain. https://commons.wikimedia.org/wiki/File:Rohtang_pass_from_sideway.jpg
+- `manali/solang-paragliding.jpg`: Paragliding in Solang Valley. Public domain. https://commons.wikimedia.org/wiki/File:Paragliding_in_Solang_valley.jpg
+- `manali/kullu-peaks.jpg`: Mountains in the Kullu district. CC0. https://commons.wikimedia.org/wiki/File:20180217_082659_Jpg_(248307419).jpeg
+- `manali/hampta-pass.jpg`: Hampta Pass near Manali. CC0. https://commons.wikimedia.org/wiki/File:Mesmerising_beauty_of_Hampta_pass_on_Chandrataal_Trek_Himachal_India.jpg

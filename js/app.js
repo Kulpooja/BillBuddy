@@ -144,12 +144,12 @@
   }
 
   /* ---------- Trips list ---------- */
-  // Photos we are allowed to reuse (see images/CREDITS.md). Other places get a drawing.
+  // Public-domain photos (sources in images/CREDITS.md). Other places get a drawing.
   var PHOTOS = [{ match: /manali|solang|rohtang/i, folder: "images/manali/", shots: [
-    ["rohtang", "Snow peaks at Rohtang Pass", "Saad Faruque · CC BY 2.0"],
-    ["solang", "Paragliding in Solang Valley", "Vyacheslav Argenberg · CC BY 4.0"],
-    ["beas", "Beas river at Manali", "In Transit · CC BY 4.0"],
-    ["forest", "Pine forest, Kullu Valley", "Vyacheslav Argenberg · CC BY 4.0"]
+    ["rohtang-pass", "Snow peaks at Rohtang Pass"],
+    ["solang-paragliding", "Paragliding in Solang Valley"],
+    ["kullu-peaks", "Mountains in the Kullu district"],
+    ["hampta-pass", "Hampta Pass near Manali"]
   ] }];
   var DRAWING = '<svg class="drawing" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
     '<rect width="320" height="150" fill="#566b85"/><circle cx="250" cy="42" r="22" fill="#e3a997"/>' +
@@ -160,7 +160,7 @@
     if (!set) return '<a class="cover" href="#/trip/' + t.id + '" tabindex="-1">' + DRAWING + "</a>";
     return '<div class="cover"><ul class="photos" tabindex="0" aria-label="Photos of ' + esc(t.name) + ', swipe to see more">' + set.shots.map(function (x) {
       return '<li><a href="#/trip/' + t.id + '" tabindex="-1"><img src="' + set.folder + x[0] + '.jpg" alt="' + x[1] + '">' +
-        "<span><b>" + x[1] + "</b>" + x[2] + "</span></a></li>";
+        "<span><b>" + x[1] + "</b></span></a></li>";
     }).join("") + "</ul>" +
       '<button type="button" class="slide prev" data-slide="-1" aria-label="Previous photo">' + icon("left") + "</button>" +
       '<button type="button" class="slide next" data-slide="1" aria-label="Next photo">' + icon("right") + "</button></div>";
