@@ -881,7 +881,6 @@
       "<h2>Notifications</h2><ul class=\"rows\">" +
       toggle("alerts", "New expense alerts", "A message when a friend adds an expense to the trip you have open.", p.alerts) +
       toggle("reminders", "Payment reminders", "Shows what you owe above your trips. Needs your name.", p.reminders) + "</ul>" +
-      "<h2>Trips</h2>" + linkForm() +
       '<button type="button" class="pill danger" id="forget">Delete trip</button>' +
       '<p class="hint">Your name and settings are saved on this device only.</p>' + tabBar("profile");
 
@@ -916,7 +915,6 @@
       fresh[e.target.getAttribute("data-setting")] = e.target.checked;
       saveProfile(fresh);
     });
-    bindLinkForm();
     $("#forget").addEventListener("click", function () {
       if (!confirm("Delete all trips, photos and your name from this device?\n\nNothing is deleted online: anyone with a trip link can still open it. Keep your links, because these trips will no longer be listed here.")) return;
       S.forget();
