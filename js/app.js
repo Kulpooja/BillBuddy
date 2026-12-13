@@ -21,6 +21,7 @@
     activity: "M3 20 10 6l4 8 2-3 5 9H3Z",
     shopping: "M5 8h14l-1 13H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2",
     money: "M7 5h10M7 9h10M9 5c6 0 6 8 0 8H7l7 7",
+    camera: "M4 8h4l2-3h4l2 3h4v11H4V8Zm8 9a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Z",
     left: "M15 5l-7 7 7 7",
     right: "M9 5l7 7-7 7",
     insights: "M5 20V10m7 10V4m7 16v-7",
@@ -45,10 +46,37 @@
     var f = trip.friends.filter(function (x) { return x.id === id; })[0];
     return f ? f.name : "Someone";
   }
+  // Friends' photos are added on this device and stay on it.
+  var PHOTOKEY = "split-with-friends.photos";
+  function photos() {
+    try { return JSON.parse(localStorage.getItem(PHOTOKEY)) || {}; } catch (e) { return {}; }
+  }
+  function photoOf(id) {
+    var p = photos()[id];
+    return typeof p === "string" && p.indexOf("data:image/jpeg;base64,") === 0 ? p : "";
+  }
+  function savePhoto(id, value) {
+    var all = photos();
+    if (value) all[id] = value; else delete all[id];
+    try { localStorage.setItem(PHOTOKEY, JSON.stringify(all)); } catch (e) { toast("No room to save that photo on this device."); }
+  }
+  // Cuts the picture to a small square, so it takes very little space.
+  function shrink(file, done) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var side = Math.min(img.width, img.height), canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 144;
+      canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 144, 144);
+      URL.revokeObjectURL(url);
+      done(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast("That file could not be opened as a photo."); };
+    img.src = url;
+  }
   function avatar(trip, id) {
     var i = trip.friends.findIndex(function (f) { return f.id === id; });
-    var name = friendName(trip, id);
-    return '<span class="avatar c' + (i % 4) + '">' + esc(Array.from(name).slice(0, 2).join("").toUpperCase()) + "</span>";
+    var name = friendName(trip, id), photo = photoOf(id);
+    return '<span class="avatar c' + (i % 4) + '">' + (photo ? '<img src="' + photo + '" alt="">' : esc(Array.from(name).slice(0, 2).join("").toUpperCase())) + "</span>";
   }
   function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
   function day(ms) { return new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
@@ -138,21 +166,34 @@
       '<button type="button" class="slide next" data-slide="1" aria-label="Next photo">' + icon("right") + "</button></div>";
   }
 
-  // Overlapping initial circles; "You" is ringed.
-  function faces(names) {
-    var me = profile().name.toLowerCase();
-    return '<span class="faces" aria-hidden="true">' + names.slice(0, 4).map(function (n, i) {
-      return '<span class="avatar c' + (i % 4) + (n.toLowerCase() === me ? " mine" : "") + '">' + esc(initials(n)) + "</span>";
-    }).join("") + (names.length > 4 ? '<span class="avatar more">+' + (names.length - 4) + "</span>" : "") + "</span>";
+  // Overlapping circles, a photo if one was added.
+  function faces(trip) {
+    var more = trip.friends.length - 4;
+    return '<span class="faces" aria-hidden="true">' + trip.friends.slice(0, 4).map(function (f) { return avatar(trip, f.id); }).join("") +
+      (more > 0 ? '<span class="avatar more">+' + more + "</span>" : "") + "</span>";
   }
 
-  function tripCards(trips) {
-    return trips.map(function (t) {
-      var names = t.names || [];
-      return '<li class="trip-card">' + cover(t) + '<a class="trip-info" href="#/trip/' + t.id + '">' +
-        '<span class="trip-line"><span class="grow"><b>' + esc(t.name) + "</b><small>" + plural(t.friends, "friend") + " · " + plural(t.expenses, "expense") + "</small></span>" +
-        (t.spent !== undefined ? '<b class="money total">' + M.rupees(t.spent) + "</b>" : "") + "</span>" +
-        '<span class="trip-line">' + faces(names) + '<small class="grow names">' + esc(names.join(", ")) + "</small>" + icon("arrow") + "</span></a></li>";
+  // The friends, then the trip's expenses stacked, newest first.
+  function tripDetails(t) {
+    var latest = t.expenses.slice().reverse(), more = latest.length - 5;
+    return '<span class="trip-line">' + faces(t) + '<span class="grow"><b>' + plural(t.friends.length, "friend") + '</b><small class="names">' +
+      esc(t.friends.map(function (f) { return f.name; }).join(", ")) + "</small></span></span>" +
+      '<span class="stack-title">' + (latest.length ? plural(latest.length, "expense") : "No expenses yet") + "</span>" +
+      (latest.length ? '<span class="stack">' + latest.slice(0, 5).map(function (e) {
+        return '<span class="stack-row">' + expenseIcon(e.title) + '<span class="grow"><b>' + esc(e.title) + "</b><small>Paid by " +
+          esc(friendName(t, e.payer)) + '</small></span><b class="money">' + M.rupees(e.amount) + "</b></span>";
+      }).join("") + "</span>" : "") +
+      (more > 0 ? '<span class="stack-title">+ ' + plural(more, "more expense") + "</span>" : "");
+  }
+
+  // "full" holds the trips already fetched; the others show what this device remembers.
+  function tripCards(trips, full) {
+    return trips.map(function (item) {
+      var t = full[item.id];
+      return '<li class="trip-card">' + cover(t || item) + '<a class="trip-info" href="#/trip/' + item.id + '">' +
+        '<span class="trip-line"><b class="grow trip-name">' + esc((t || item).name) + "</b>" +
+        (t ? '<b class="money total">' + M.rupees(M.total(t)) + "</b>" : "") + icon("arrow") + "</span>" +
+        (t ? tripDetails(t) : "<small>" + plural(item.friends, "friend") + " · " + plural(item.expenses, "expense") + "</small>") + "</a></li>";
     }).join("");
   }
 
@@ -171,7 +212,7 @@
     var mine = turn;
     app.innerHTML =
       '<header class="title"><div><p>Split with friends</p><h1>Your trips</h1></div>' + themeButton() + "</header>" + '<div id="reminders"></div>' +
-      '<ul class="rows" id="trip-cards">' + tripCards(trips) + "</ul>" +
+      '<ul class="rows" id="trip-cards">' + tripCards(trips, {}) + "</ul>" +
       '<footer class="bottom"><a class="pill" href="#/new">' + icon("plus") + "Create a trip</a></footer>" + tabBar("trips");
     $("#trip-cards").addEventListener("click", function (e) {
       var button = e.target.closest("[data-slide]");
@@ -182,9 +223,9 @@
     // Friends may have added things since this device last looked.
     loadSeen().then(function (got) {
       if (mine !== turn || !$("#trip-cards")) return;
-      var before = JSON.stringify(trips);
-      got.trips.forEach(function (t) { S.remember(t); });
-      if (JSON.stringify(S.seen()) !== before) $("#trip-cards").innerHTML = tripCards(S.seen());
+      var full = {};
+      got.trips.forEach(function (t) { full[t.id] = t; S.remember(t); });
+      $("#trip-cards").innerHTML = tripCards(S.seen(), full);
       showReminders(got.trips);
     });
   }
@@ -591,10 +632,20 @@
       '<form id="add-friend" class="inline"><input id="friend" maxlength="24" autocomplete="off" aria-label="Friend’s name" placeholder="Friend’s name"><button class="pill slate">Add</button></form>' +
       '<p class="error" role="alert"></p>' +
       '<ul class="rows">' + trip.friends.map(function (f) {
-        return '<li class="row">' + avatar(trip, f.id) + '<span class="grow"><b>' + esc(f.name) + "</b>" + (used[f.id] ? "<small>" + used[f.id] + ", so can’t be removed</small>" : "") + "</span>" +
+        return '<li class="row"><label class="photo-pick">' + avatar(trip, f.id) + '<span class="camera">' + icon("camera") + "</span>" +
+          '<input type="file" accept="image/*" data-photo="' + f.id + '" aria-label="Add a photo of ' + esc(f.name) + '"></label>' +
+          '<span class="grow"><b>' + esc(f.name) + "</b>" + (used[f.id] ? "<small>" + used[f.id] + ", so can’t be removed</small>" : "") +
+          (photoOf(f.id) ? '<button type="button" class="link" data-unphoto="' + f.id + '">Remove photo</button>' : "") + "</span>" +
           (used[f.id] ? "" : '<button type="button" class="round" data-remove="' + f.id + '" aria-label="Remove ' + esc(f.name) + '">' + icon("close") + "</button>") + "</li>";
       }).join("") + "</ul>" +
+      '<p class="hint">Tap a circle to add a photo. Photos stay on this device.</p>' +
       '<p class="hint">New friends are not added to earlier expenses. Edit an expense to include them.</p>';
+
+    on("[data-photo]", "change", function (e) {
+      var id = e.target.getAttribute("data-photo"), file = e.target.files[0];
+      if (file) shrink(file, function (value) { savePhoto(id, value); render(); });
+    });
+    on("[data-unphoto]", "click", function (e) { savePhoto(e.currentTarget.getAttribute("data-unphoto"), ""); render(); });
 
     $("#add-friend").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -867,9 +918,9 @@
     });
     bindLinkForm();
     $("#forget").addEventListener("click", function () {
-      if (!confirm("Delete all trips and your name from this device?\n\nNothing is deleted online: anyone with a trip link can still open it. Keep your links, because these trips will no longer be listed here.")) return;
+      if (!confirm("Delete all trips, photos and your name from this device?\n\nNothing is deleted online: anyone with a trip link can still open it. Keep your links, because these trips will no longer be listed here.")) return;
       S.forget();
-      try { localStorage.removeItem(PROFILE); } catch (e) { /* private mode */ }
+      try { localStorage.removeItem(PROFILE); localStorage.removeItem(PHOTOKEY); } catch (e) { /* private mode */ }
       profileScreen();
       toast("Deleted from this device.");
     });

@@ -233,10 +233,23 @@ input.switch[type="checkbox"]:checked::after { background: #fff; transform: tran
 .trip-line .grow b { font-size: 18px; }
 .total { font-size: 18px; }
 .names { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.trip-name { font-size: 18px; }
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.stack-title { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.stack-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 18px; background: var(--card-high); }
+.stack-row .kind { width: 36px; height: 36px; border-radius: 12px; }
+.photo-pick { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; cursor: pointer; }
+.photo-pick .avatar { width: 48px; height: 48px; }
+.photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-pick input:not([type="radio"]):not([type="checkbox"]) { min-height: 0; padding: 0; width: 100%; height: 100%; }
+.photo-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 999px; }
+.camera { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 999px; background: var(--pill); color: #fff; display: grid; place-items: center; }
+.camera .icon { width: 14px; height: 14px; }
 .faces { display: flex; flex: none; }
 .faces .avatar { width: 36px; height: 36px; font-size: 12px; border: 2px solid var(--card); margin-left: -10px; }
 .faces .avatar:first-child { margin-left: 0; }
-.faces .avatar.mine { border-color: var(--focus); }
 .avatar.more { background: var(--card-high); }
 
 /* Expense icons, and a little movement */
