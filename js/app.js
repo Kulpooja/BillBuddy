@@ -15,6 +15,14 @@
     theme: "M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z",
     sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-14v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
     trips: "M9 7V5h6v2M4 7h16v13H4Z",
+    food: "M6 3v7a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-2 1-3 4-3 8h3",
+    stay: "M3 19V6m0 9h18v4M3 11h10a4 4 0 0 1 4 4M7 9.500h.01",
+    travel: "M5 16V8l2-4h10l2 4v8H5Zm0-6h14M7.500 19.500V16m9 3.500V16M8 13h.01M16 13h.01",
+    activity: "M3 20 10 6l4 8 2-3 5 9H3Z",
+    shopping: "M5 8h14l-1 13H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2",
+    money: "M7 5h10M7 9h10M9 5c6 0 6 8 0 8H7l7 7",
+    left: "M15 5l-7 7 7 7",
+    right: "M9 5l7 7-7 7",
     insights: "M5 20V10m7 10V4m7 16v-7",
     profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0",
     lost: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm3.500-13.500-2 5-5 2 2-5 5-2Z"
@@ -88,7 +96,7 @@
   function profile() {
     var p = null;
     try { p = JSON.parse(localStorage.getItem(PROFILE)); } catch (e) { /* unreadable: start again */ }
-    return { name: (p && p.name) || "" };
+    return { name: (p && p.name) || "", alerts: !p || p.alerts !== false, reminders: !p || p.reminders !== false };
   }
   function saveProfile(p) {
     try { localStorage.setItem(PROFILE, JSON.stringify(p)); } catch (e) { toast("Could not save on this device."); }
@@ -108,17 +116,77 @@
   }
 
   /* ---------- Trips list ---------- */
+  // Photos we are allowed to reuse (see images/CREDITS.md). Other places get a drawing.
+  var PHOTOS = [{ match: /manali|solang|rohtang/i, folder: "images/manali/", shots: [
+    ["rohtang", "Snow peaks at Rohtang Pass", "Saad Faruque · CC BY 2.0"],
+    ["solang", "Paragliding in Solang Valley", "Vyacheslav Argenberg · CC BY 4.0"],
+    ["beas", "Beas river at Manali", "In Transit · CC BY 4.0"],
+    ["forest", "Pine forest, Kullu Valley", "Vyacheslav Argenberg · CC BY 4.0"]
+  ] }];
+  var DRAWING = '<svg class="drawing" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    '<rect width="320" height="150" fill="#566b85"/><circle cx="250" cy="42" r="22" fill="#e3a997"/>' +
+    '<path d="M0 150 90 55l55 60 45-40 130 75Z" fill="#5b5d8c"/><path d="M0 150v-25l70-25 90 40 80-30 80 25v15Z" fill="#74b48b"/></svg>';
+
+  function cover(t) {
+    var set = PHOTOS.filter(function (p) { return p.match.test(t.name); })[0];
+    if (!set) return '<a class="cover" href="#/trip/' + t.id + '" tabindex="-1">' + DRAWING + "</a>";
+    return '<div class="cover"><ul class="photos" tabindex="0" aria-label="Photos of ' + esc(t.name) + ', swipe to see more">' + set.shots.map(function (x) {
+      return '<li><a href="#/trip/' + t.id + '" tabindex="-1"><img src="' + set.folder + x[0] + '.jpg" alt="' + x[1] + '">' +
+        "<span><b>" + x[1] + "</b>" + x[2] + "</span></a></li>";
+    }).join("") + "</ul>" +
+      '<button type="button" class="slide prev" data-slide="-1" aria-label="Previous photo">' + icon("left") + "</button>" +
+      '<button type="button" class="slide next" data-slide="1" aria-label="Next photo">' + icon("right") + "</button></div>";
+  }
+
+  // Overlapping initial circles; "You" is ringed.
+  function faces(names) {
+    var me = profile().name.toLowerCase();
+    return '<span class="faces" aria-hidden="true">' + names.slice(0, 4).map(function (n, i) {
+      return '<span class="avatar c' + (i % 4) + (n.toLowerCase() === me ? " mine" : "") + '">' + esc(initials(n)) + "</span>";
+    }).join("") + (names.length > 4 ? '<span class="avatar more">+' + (names.length - 4) + "</span>" : "") + "</span>";
+  }
+
+  function tripCards(trips) {
+    return trips.map(function (t) {
+      var names = t.names || [];
+      return '<li class="trip-card">' + cover(t) + '<a class="trip-info" href="#/trip/' + t.id + '">' +
+        '<span class="trip-line"><span class="grow"><b>' + esc(t.name) + "</b><small>" + plural(t.friends, "friend") + " · " + plural(t.expenses, "expense") + "</small></span>" +
+        (t.spent !== undefined ? '<b class="money total">' + M.rupees(t.spent) + "</b>" : "") + "</span>" +
+        '<span class="trip-line">' + faces(names) + '<small class="grow names">' + esc(names.join(", ")) + "</small>" + icon("arrow") + "</span></a></li>";
+    }).join("");
+  }
+
+  // "Payment reminders": what you still owe, above your trips.
+  function showReminders(trips) {
+    if (!profile().reminders || !profile().name) return;
+    $("#reminders").innerHTML = trips.map(function (t) {
+      var me = myId(t), owed = me ? -M.summary(t)[me].balance : 0;
+      return owed > 0 ? '<a class="row reminder" href="#/trip/' + t.id + '/settle"><span class="grow"><b>You owe ' + M.rupees(owed) + "</b><small>" + esc(t.name) + "</small></span>" + icon("arrow") + "</a>" : "";
+    }).join("");
+  }
+
   function tripsScreen() {
     var trips = S.seen();
     if (!trips.length) return createScreen();
+    var mine = turn;
     app.innerHTML =
-      '<header class="title"><div><p>Split with friends</p><h1>Your trips</h1></div>' + themeButton() + "</header>" +
-      '<ul class="rows">' + trips.map(function (t) {
-        return '<li><a class="row" href="#/trip/' + t.id + '"><span class="badge-icon">' + icon("people") + "</span>" +
-          '<span class="grow"><b>' + esc(t.name) + "</b><small>" + plural(t.friends, "friend") + " · " +
-          plural(t.expenses, "expense") + "</small></span>" + icon("arrow") + "</a></li>";
-      }).join("") + "</ul>" +
+      '<header class="title"><div><p>Split with friends</p><h1>Your trips</h1></div>' + themeButton() + "</header>" + '<div id="reminders"></div>' +
+      '<ul class="rows" id="trip-cards">' + tripCards(trips) + "</ul>" +
       '<footer class="bottom"><a class="pill" href="#/new">' + icon("plus") + "Create a trip</a></footer>" + tabBar("trips");
+    $("#trip-cards").addEventListener("click", function (e) {
+      var button = e.target.closest("[data-slide]");
+      if (!button) return;
+      var strip = button.parentNode.querySelector(".photos");
+      strip.scrollBy({ left: Number(button.getAttribute("data-slide")) * strip.clientWidth, behavior: "smooth" });
+    });
+    // Friends may have added things since this device last looked.
+    loadSeen().then(function (got) {
+      if (mine !== turn || !$("#trip-cards")) return;
+      var before = JSON.stringify(trips);
+      got.trips.forEach(function (t) { S.remember(t); });
+      if (JSON.stringify(S.seen()) !== before) $("#trip-cards").innerHTML = tripCards(S.seen());
+      showReminders(got.trips);
+    });
   }
 
   /* ---------- Create a trip ---------- */
@@ -294,10 +362,23 @@
     });
   }
 
+  // An icon and colour guessed from what the expense was for.
+  var KINDS = [
+    ["food", /food|dinner|lunch|breakfast|chai|coffee|cafe|snack|drink|meal|restaurant|maggi/i, "c2"],
+    ["stay", /stay|hotel|homestay|villa|room|hostel|resort|camp/i, "c0"],
+    ["travel", /travel|cab|taxi|fuel|petrol|diesel|train|flight|bus|scooter|bike|toll|auto|rental/i, "c1"],
+    ["activity", /ticket|entry|raft|paraglid|trek|ski|boat|ride|activity/i, "c3"],
+    ["shopping", /shop|market|souvenir|gift|clothes|jacket/i, "c2"]
+  ];
+  function expenseIcon(title) {
+    var k = KINDS.filter(function (x) { return x[1].test(title); })[0] || ["money", null, "c3"];
+    return '<span class="kind ' + k[2] + '">' + icon(k[0]) + "</span>";
+  }
+
   var HOW = { equal: "Split equally", exact: "Exact split", shares: "Split by shares" };
   function expenseRows(trip, list, me) {
     return '<ul class="rows">' + list.slice().reverse().map(function (e) {
-      return '<li><a class="row" href="#/trip/' + trip.id + "/edit/" + e.id + '">' +
+      return '<li><a class="row" href="#/trip/' + trip.id + "/edit/" + e.id + '">' + expenseIcon(e.title) +
         '<span class="grow"><b>' + esc(e.title) + "</b><small>Paid by " + (e.payer === me ? "you" : esc(friendName(trip, e.payer))) + " · " + (HOW[e.splitMode] || HOW.equal) + "</small></span>" +
         '<b class="money">' + M.rupees(e.amount) + "</b></a></li>";
     }).join("") + "</ul>";
@@ -562,6 +643,20 @@
   }
   function failedNote(n) { return n ? '<p class="hint" role="status">Couldn’t load ' + plural(n, "trip") + "</p>" : ""; }
 
+  // A trip shows up on a device once its link has been opened there.
+  function linkForm() {
+    return '<form id="open-link" class="card link-form" novalidate><label for="trip-link">Have a trip link? Paste it here</label>' +
+      '<div class="inline"><input id="trip-link" autocomplete="off" placeholder="https://…/#/trip/…"><button class="pill slate">Open</button></div>' +
+      '<p class="error" role="alert" id="link-error"></p></form>';
+  }
+  function bindLinkForm() {
+    $("#open-link").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var found = $("#trip-link").value.match(/[0-9a-f]{32}/i);
+      if (found) go("#/trip/" + found[0].toLowerCase()); else $("#link-error").textContent = "That does not look like a trip link.";
+    });
+  }
+
   /* ---------- Insights ---------- */
   function heading(title) { return '<header class="title"><div><p>Split with friends</p><h1>' + title + "</h1></div></header>"; }
 
@@ -585,19 +680,87 @@
       }).join(""));
   }
 
+  function tile(label, value, note, cls) {
+    return '<li class="tile"><small>' + label + '</small><strong class="' + (cls || "") + '">' + value + "</strong>" + (note ? "<small>" + esc(note) + "</small>" : "") + "</li>";
+  }
+  function percent(part, whole) { return whole ? Math.round(part * 100 / whole) : 0; }
+  function sortedBy(list, value) { return list.slice().sort(function (a, b) { return value(b) - value(a); }); }
+  function byDay(expenses) {
+    var days = [];
+    expenses.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (e) {
+      var label = day(e.createdAt), last = days[days.length - 1];
+      if (last && last.label === label) last.spent += e.amount; else days.push({ label: label, spent: e.amount });
+    });
+    return days;
+  }
+
+  // A ring split by friend. "what" is "paid" or "share".
+  var SLICES = ["var(--peach)", "var(--pill)", "var(--sage)", "var(--slate)", "var(--focus)", "var(--muted)"];
+  function donut(trip, people, what) {
+    var total = M.total(trip), start = 0;
+    var parts = sortedBy(trip.friends, function (f) { return people[f.id][what]; }).filter(function (f) { return people[f.id][what] > 0; })
+      .map(function (f, i) { return { name: f.id === myId(trip) ? "You" : f.name, value: people[f.id][what], color: SLICES[i % SLICES.length] }; });
+    var label = (what === "paid" ? "Who paid" : "Whose share") + ": " + parts.map(function (x) { return x.name + " " + M.rupees(x.value); }).join(", ");
+    var rings = parts.map(function (x) {
+      var size = x.value * 100 / total;
+      var ring = '<circle r="15.915" cx="21" cy="21" pathLength="100" style="stroke:' + x.color + ";stroke-dasharray:" + Math.max(size - (parts.length > 1 ? 0.8 : 0), 0.2) + " 100;stroke-dashoffset:" + (-start) + '"/>';
+      start += size;
+      return ring;
+    }).join("");
+    return '<div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="' + esc(label) + '">' + rings + "</svg>" +
+      '<ul class="legend">' + parts.map(function (x) {
+        return '<li><i style="background:' + x.color + '"></i><span class="grow">' + esc(x.name) + " · " + percent(x.value, total) + '%</span><b class="money">' + M.rupees(x.value) + "</b></li>";
+      }).join("") + "</ul></div>";
+  }
+
   function tripCharts(trip) {
     if (!trip.expenses.length) {
       return '<section class="card center"><h2>No expenses yet</h2><a class="pill" href="#/trip/' + trip.id + '/add">' + icon("plus") + "Add an expense</a></section>";
     }
-    var people = M.summary(trip), me = myId(trip);
+    var people = M.summary(trip), me = myId(trip), total = M.total(trip), days = byDay(trip.expenses);
+    function who(f) { return f.id === me ? "You" : f.name; }
+    var biggestOnes = sortedBy(trip.expenses, function (e) { return e.amount; });
+    var big = biggestOnes[0];
+    var payer = sortedBy(trip.friends, function (f) { return people[f.id].paid; })[0];
+    var busiest = sortedBy(days, function (d) { return d.spent; })[0];
+
+    var tiles = tile("Total spent", M.rupees(total), plural(trip.expenses.length, "expense")) +
+      tile("Per person", M.rupees(Math.round(total / trip.friends.length)), plural(trip.friends.length, "friend")) +
+      tile("Biggest expense", M.rupees(big.amount), big.title) +
+      tile("Top payer", esc(who(payer)), "Paid " + M.rupees(people[payer.id].paid));
+    if (me) {
+      var balance = people[me].balance;
+      tiles += tile(balance < 0 ? "You owe" : balance > 0 ? "You get back" : "Your balance", M.rupees(balance), "", balance < 0 ? "down" : "up");
+    }
+    var facts = [who(payer) + " paid " + percent(people[payer.id].paid, total) + "% of the money spent.",
+      "“" + big.title + "” is " + percent(big.amount, total) + "% of the total."];
+    if (days.length > 1) facts.push(busiest.label + " was the costliest day, at " + M.rupees(busiest.spent) + ".");
+    var unpaid = M.transfers(trip).length;
+    facts.push(unpaid ? plural(unpaid, "payment") + " will settle everyone." : "Everyone is settled.");
+
+    var html = '<ul class="tiles">' + tiles + "</ul>" +
+      '<section class="card"><h2>What stands out</h2><ul class="facts">' + facts.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul></section>" +
+      '<section class="card"><h2>Where the money came from</h2>' +
+      '<div class="segmented two" role="radiogroup" aria-label="Chart shows">' + [["paid", "Who paid"], ["share", "Whose share"]].map(function (o, i) {
+        return '<label class="choice"><input type="radio" name="ring" value="' + o[0] + '"' + (i ? "" : " checked") + "><span>" + o[1] + "</span></label>";
+      }).join("") + '</div><div id="ring">' + donut(trip, people, "paid") + "</div></section>";
+
+    var top = biggest(days.map(function (d) { return d.spent; }));
+    html += '<section class="card"><h2>Spending per day</h2><ul class="days" aria-label="' + esc("Spending per day: " + days.map(function (d) { return d.label + " " + M.rupees(d.spent); }).join(", ")) + '">' +
+      days.map(function (d) {
+        return '<li><b class="money">' + short(d.spent) + '</b><span class="day-bar" aria-hidden="true"><i style="height:' + Math.max(8, percent(d.spent, top)) + '%"></i></span><small>' + d.label + "</small></li>";
+      }).join("") + "</ul></section>";
+
+    html += chart("Biggest expenses", biggestOnes.slice(0, 3).map(function (e) { return e.title + " " + M.rupees(e.amount); }).join(", "),
+      biggestOnes.slice(0, 3).map(function (e) { return '<li class="chart-card">' + bar(esc(e.title), e.amount, big.amount) + "</li>"; }).join(""));
+
     var max = biggest(trip.friends.map(function (f) { return Math.max(people[f.id].paid, people[f.id].share); }));
     function standing(f) {
       var b = people[f.id].balance;
       if (!b) return "settled";
       return (f.id === me ? (b > 0 ? "get back " : "owe ") : (b > 0 ? "gets back " : "owes ")) + M.rupees(b);
     }
-    function who(f) { return f.id === me ? "You" : f.name; }
-    var html = chart("Paid and share, per person",
+    html += chart("Paid and share, per person",
       trip.friends.map(function (f) { return who(f) + " paid " + M.rupees(people[f.id].paid) + ", share " + M.rupees(people[f.id].share) + ", " + standing(f); }).join(". "),
       trip.friends.map(function (f) {
         var p = people[f.id];
@@ -605,19 +768,9 @@
           bar("Paid", p.paid, max, "paid") + bar("Share", p.share, max, "share") + "</li>";
       }).join(""));
 
-    var days = [];
-    trip.expenses.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (e) {
-      var label = day(e.createdAt), last = days[days.length - 1];
-      if (last && last.label === label) last.spent += e.amount; else days.push({ label: label, spent: e.amount });
-    });
-    var top = biggest(days.map(function (d) { return d.spent; }));
-    html += chart("Spending per day", days.map(function (d) { return d.label + " " + M.rupees(d.spent); }).join(", "),
-      days.map(function (d) { return '<li class="chart-card">' + bar(esc(d.label), d.spent, top) + "</li>"; }).join(""));
-
     if (trip.budget) {
-      var spent = M.total(trip);
-      html += '<h2>Budget</h2><section class="hero" aria-label="' + esc("Budget. Spent " + M.rupees(spent) + " of " + M.rupees(trip.budget) + ", " + M.budgetStatus(spent, trip.budget).text) + '">' +
-        budgetBar(spent, trip.budget, "") + "</section>";
+      html += '<h2>Budget</h2><section class="hero" aria-label="' + esc("Budget. Spent " + M.rupees(total) + " of " + M.rupees(trip.budget) + ", " + M.budgetStatus(total, trip.budget).text) + '">' +
+        budgetBar(total, trip.budget, "") + "</section>";
     }
     return html;
   }
@@ -625,57 +778,94 @@
   function insightsScreen(tripId) {
     var mine = ++turn, here = location.hash;
     var title = heading("Insights");
-    if (!S.seen().length && !tripId) {
-      shown = here;
-      app.innerHTML = title + '<section class="card center"><h2>No trips yet</h2><p>Create a trip to see where the money goes.</p>' +
-        '<a class="pill" href="#/new">' + icon("plus") + "Create a trip</a></section>" + tabBar("insights");
-      return Promise.resolve();
+    function empty() {
+      app.innerHTML = title + '<section class="card center"><h2>No trips on this device</h2><p>Create a trip, or open one with its link, to see where the money goes.</p>' +
+        '<a class="pill" href="#/new">' + icon("plus") + "Create a trip</a></section>" + linkForm() + tabBar("insights");
+      bindLinkForm();
     }
+    if (!S.seen().length && !tripId) { shown = here; empty(); return Promise.resolve(); }
     app.innerHTML = title + '<p class="hint" role="status">Loading…</p>' + tabBar("insights");
     return loadSeen(tripId).then(function (got) {
       if (mine !== turn) return;
       if (got.offline) { shown = ""; return offlineScreen(tripId); }
       shown = here;
       got.trips.forEach(function (t) { S.remember(t); });
-      var trip = got.trips.filter(function (t) { return t.id === tripId; })[0];
-      var body;
-      if (tripId) {
+      // With only one trip, show it straight away.
+      var only = !tripId && got.trips.length === 1;
+      var trip = only ? got.trips[0] : got.trips.filter(function (t) { return t.id === tripId; })[0];
+      var body = "";
+      if (got.trips.length > 1 || (tripId && !trip)) {
         body = '<label for="switch">Trip</label><select id="switch"><option value="">All trips</option>' +
-          got.trips.map(function (t) { return '<option value="' + t.id + '"' + (t.id === tripId ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "</select>" +
-          (trip ? tripCharts(trip) : '<p class="card center">This trip could not be loaded.</p>');
-      } else {
-        body = got.trips.length ? allTripsChart(got.trips) : "";
+          got.trips.map(function (t) { return '<option value="' + t.id + '"' + (t.id === tripId ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "</select>";
+      } else if (trip) body = "<h2>" + esc(trip.name) + "</h2>";
+      if (trip) body += tripCharts(trip);
+      else if (tripId) body += '<p class="card center">This trip could not be loaded.</p>';
+      else if (got.trips.length) {
+        var expenses = got.trips.reduce(function (all, t) { return all.concat(t.expenses); }, []);
+        var spent = got.trips.reduce(function (sum, t) { return sum + M.total(t); }, 0);
+        var big = sortedBy(expenses, function (e) { return e.amount; })[0];
+        body += '<ul class="tiles">' + tile("Total spent", M.rupees(spent), "across " + plural(got.trips.length, "trip")) +
+          tile("Expenses", expenses.length, "") + (big ? tile("Biggest expense", M.rupees(big.amount), big.title) : "") + "</ul>" + allTripsChart(got.trips);
       }
       app.innerHTML = title + failedNote(got.failed) + body + tabBar("insights");
-      if (tripId) $("#switch").addEventListener("change", function (e) { go("#/insights" + (e.target.value ? "/" + e.target.value : "")); });
+      if ($("#switch")) $("#switch").addEventListener("change", function (e) { go("#/insights" + (e.target.value ? "/" + e.target.value : "")); });
+      on('input[name="ring"]', "change", function (e) { $("#ring").innerHTML = donut(trip, M.summary(trip), e.target.value); });
     });
   }
 
   /* ---------- Profile ---------- */
+  function initials(name) { return name ? Array.from(name).slice(0, 2).join("").toUpperCase() : "?"; }
+  function toggle(key, title, about, checked) {
+    return '<li><label class="row"><span class="grow"><b>' + title + "</b><small>" + about + '</small></span><input type="checkbox" role="switch" class="switch" data-setting="' + key + '"' + (checked ? " checked" : "") + "></label></li>";
+  }
+
   function profileScreen() {
-    var mine = ++turn, p = profile();
+    var mine = ++turn, p = profile(), loaded = null;
     shown = location.hash;
     app.innerHTML = '<header class="title"><div><p>Split with friends</p><h1>Profile</h1></div>' + themeButton() + "</header>" +
-      '<p class="hint">Saved on this device only.</p>' +
-      '<label for="my-name">Your name</label><input id="my-name" maxlength="24" autocomplete="off" placeholder="For example, Asha" value="' + esc(p.name) + '">' +
-      '<p class="hint">The trip with a friend of this name says “You owe” or “You get back”.</p>' +
+      '<section class="card me-card"><span class="avatar c0 large" id="initials" aria-hidden="true">' + esc(initials(p.name)) + "</span>" +
+      '<div class="grow"><label for="my-name">Your name</label><input id="my-name" maxlength="24" autocomplete="off" placeholder="For example, Asha" value="' + esc(p.name) + '"></div></section>' +
       '<p class="hint" id="found" role="status"></p>' +
-      '<button type="button" class="pill danger" id="forget">Delete trip</button>' + tabBar("profile");
+      '<ul class="tiles" id="summary"></ul>' +
+      "<h2>Notifications</h2><ul class=\"rows\">" +
+      toggle("alerts", "New expense alerts", "A message when a friend adds an expense to the trip you have open.", p.alerts) +
+      toggle("reminders", "Payment reminders", "Shows what you owe above your trips. Needs your name.", p.reminders) + "</ul>" +
+      "<h2>Trips</h2>" + linkForm() +
+      '<button type="button" class="pill danger" id="forget">Delete trip</button>' +
+      '<p class="hint">Your name and settings are saved on this device only.</p>' + tabBar("profile");
 
-    var loaded = null;
-    // Say where the name was found, so typing it has a visible result.
-    function showFound() {
+    // Where the name was found, and what that adds up to.
+    function showMine() {
       var name = profile().name;
-      if (!loaded || !name) { $("#found").textContent = ""; return; }
-      var names = loaded.trips.filter(myId).map(function (t) { return t.name; });
-      $("#found").textContent = loaded.offline ? "Connect to the internet to check your trips." :
-        names.length ? "✓ Found you in: " + names.join(", ") :
+      $("#initials").textContent = initials(name);
+      if (!loaded) return;
+      var found = name ? loaded.trips.filter(myId) : [];
+      $("#found").textContent = !name ? "Add your name to see what you paid and what you owe." :
+        loaded.offline ? "Connect to the internet to check your trips." :
+        found.length ? "✓ Found you in: " + found.map(function (t) { return t.name; }).join(", ") :
         "No trip has a friend called “" + name + "” yet. Type it as it appears in the trip.";
+      var paid = 0, owe = 0, get = 0;
+      found.forEach(function (t) {
+        var x = M.summary(t)[myId(t)];
+        paid += x.paid;
+        if (x.balance < 0) owe -= x.balance; else get += x.balance;
+      });
+      $("#summary").innerHTML = found.length ? tile("Trips", found.length, "") + tile("You paid", M.rupees(paid), "") +
+        tile("You get back", M.rupees(get), "", "up") + tile("You owe", M.rupees(owe), "", "down") : "";
     }
+
     $("#my-name").addEventListener("input", function (e) {
-      saveProfile({ name: e.target.value.trim() });
-      showFound();
+      var fresh = profile();
+      fresh.name = e.target.value.trim();
+      saveProfile(fresh);
+      showMine();
     });
+    on("[data-setting]", "change", function (e) {
+      var fresh = profile();
+      fresh[e.target.getAttribute("data-setting")] = e.target.checked;
+      saveProfile(fresh);
+    });
+    bindLinkForm();
     $("#forget").addEventListener("click", function () {
       if (!confirm("Delete all trips and your name from this device?\n\nNothing is deleted online: anyone with a trip link can still open it. Keep your links, because these trips will no longer be listed here.")) return;
       S.forget();
@@ -684,11 +874,10 @@
       toast("Deleted from this device.");
     });
 
-    if (!S.seen().length) return Promise.resolve();
     return loadSeen().then(function (got) {
       if (mine !== turn) return;
       loaded = got;
-      showFound();
+      showMine();
     });
   }
 
@@ -745,7 +934,15 @@
     var reading = !parts[2] || parts[2] === "settle" || parts[2] === "person";
     if (parts[0] !== "trip" || !reading || shown !== here || document.hidden) return;
     S.get(parts[1]).then(function (trip) {
-      if (mine === turn && trip && location.hash === here && JSON.stringify(trip) !== data) { S.remember(trip); draw(trip); }
+      if (mine !== turn || !trip || location.hash !== here || JSON.stringify(trip) === data) return;
+      var before = JSON.parse(data).expenses.map(function (e) { return e.id; });
+      var added = trip.expenses.filter(function (e) { return before.indexOf(e.id) < 0; });
+      S.remember(trip);
+      draw(trip);
+      if (added.length && profile().alerts) {
+        var e = added[added.length - 1];
+        toast(friendName(trip, e.payer) + " paid " + M.rupees(e.amount) + " for " + e.title);
+      }
     }, function () { /* offline: keep what is on screen */ });
   }
   setInterval(refresh, 10000);

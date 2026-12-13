@@ -31,7 +31,11 @@
     // Only this browser's list; nothing online is touched.
     forget: function () { try { localStorage.removeItem(SEEN); } catch (e) { /* private mode */ } },
     remember: function (trip) {
-      var list = seen(), item = { id: trip.id, name: trip.name, friends: trip.friends.length, expenses: trip.expenses.length };
+      var list = seen(), item = {
+        id: trip.id, name: trip.name, friends: trip.friends.length, expenses: trip.expenses.length,
+        names: trip.friends.map(function (f) { return f.name; }),
+        spent: trip.expenses.reduce(function (sum, e) { return sum + e.amount; }, 0)
+      };
       var i = list.findIndex(function (t) { return t.id === trip.id; });
       if (i < 0) list.unshift(item); else list[i] = item;
       try { localStorage.setItem(SEEN, JSON.stringify(list)); } catch (e) { /* private mode: the link still works */ }

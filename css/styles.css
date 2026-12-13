@@ -148,7 +148,7 @@ body:has(.tabs) #toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
 
 select { width: 100%; min-height: 52px; padding: 12px 48px 12px 16px; border: 1px solid var(--line); border-radius: 16px; color: var(--text); font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none;
   background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 26px center / 6px 6px no-repeat, linear-gradient(135deg, var(--muted) 50%, transparent 50%) right 20px center / 6px 6px no-repeat, var(--card); }
-#found:empty { display: none; }
+#found:empty, #reminders:empty, #summary:empty { display: none; }
 .in-light, :root[data-theme="light"] .in-dark { display: none; }
 :root[data-theme="light"] .in-light { display: inline; }
 .round span { line-height: 0; }
@@ -178,4 +178,72 @@ select { width: 100%; min-height: 52px; padding: 12px 48px 12px 16px; border: 1p
 .pill.small { width: auto; min-height: 48px; padding: 8px 18px; }
 .balance { font-size: 17px; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Insights and Profile cards */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { background: var(--card); border-radius: 20px; padding: 14px 16px; overflow-wrap: anywhere; }
+.tile strong { font-size: 22px; line-height: 30px; }
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.card > h2 { margin: 0 0 12px; }
+.facts { display: flex; flex-direction: column; gap: 8px; padding-left: 18px; list-style: disc; font-size: 15px; }
+.segmented.two { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--card-high); }
+.segmented.two .choice span { background: transparent; }
+.segmented.two .choice input:checked + span { background: var(--pill); }
+.donut { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 16px; }
+.donut svg { width: 180px; height: 180px; transform: rotate(-90deg); animation: spin-in 500ms ease-out; }
+.donut circle { fill: none; stroke-width: 6; }
+.legend { align-self: stretch; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; flex: none; border-radius: 4px; }
+.days { display: flex; gap: 10px; overflow-x: auto; }
+.days li { flex: 1 0 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; }
+.day-bar { display: flex; align-items: flex-end; width: 100%; max-width: 64px; height: 120px; border-radius: 16px; background: var(--card-high); overflow: hidden; }
+.day-bar i { display: block; width: 100%; background: var(--peach); border-radius: 16px; transform-origin: bottom; animation: rise 500ms ease-out; }
+.track i { transform-origin: left; animation: stretch 500ms ease-out; }
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes stretch { from { transform: scaleX(0); } }
+@keyframes spin-in { from { transform: rotate(-200deg); opacity: 0; } }
+.me-card { display: flex; align-items: center; gap: 16px; }
+.avatar.large { width: 64px; height: 64px; font-size: 20px; }
+input.switch[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 52px; height: 32px; border-radius: 999px; background: var(--card-high); border: 2px solid var(--line); position: relative; cursor: pointer; }
+input.switch[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px; background: var(--muted); transition: transform 150ms ease-out; }
+input.switch[type="checkbox"]:checked { background: var(--pill); border-color: var(--pill); }
+input.switch[type="checkbox"]:checked::after { background: #fff; transform: translateX(20px); }
+.link-form { gap: 8px; }
+.link-form .inline { display: flex; }
+.link-form .inline input { flex: 1; min-width: 0; }
+.reminder { background: var(--peach); color: var(--peach-text); margin-bottom: 8px; }
+.reminder small { color: var(--peach-text); }
+
+/* Trip cards with photos */
+.trip-card { background: var(--card); border-radius: 24px; overflow: hidden; }
+.cover { display: block; position: relative; height: 170px; }
+.drawing { display: block; width: 100%; height: 100%; }
+.photos { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.photos::-webkit-scrollbar { display: none; }
+.photos li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; position: relative; }
+.photos a { display: block; height: 100%; }
+.photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photos span { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 14px 8px; background: linear-gradient(transparent, rgba(0,0,0,0.75)); color: #fff; font-size: 11px; line-height: 15px; }
+.photos span b { display: block; font-size: 14px; line-height: 20px; }
+.slide { position: absolute; top: 50%; margin-top: -22px; width: 44px; height: 44px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.5); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.slide.prev { left: 8px; }
+.slide.next { right: 8px; }
+.trip-info { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
+.trip-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.trip-line .grow b { font-size: 18px; }
+.total { font-size: 18px; }
+.names { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.faces { display: flex; flex: none; }
+.faces .avatar { width: 36px; height: 36px; font-size: 12px; border: 2px solid var(--card); margin-left: -10px; }
+.faces .avatar:first-child { margin-left: 0; }
+.faces .avatar.mine { border-color: var(--focus); }
+.avatar.more { background: var(--card-high); }
+
+/* Expense icons, and a little movement */
+.kind { width: 44px; height: 44px; flex: none; border-radius: 16px; display: grid; place-items: center; animation: pop 300ms ease-out; }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+.row, .trip-info, .kind { transition: transform 120ms ease-out; }
+a.row:active, .trip-info:active { transform: scale(0.98); }
+a.row:hover .kind { transform: rotate(-8deg) scale(1.08); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
