@@ -10,6 +10,58 @@
     return shares;
   }
 
+  // Split by shares (weights). Each gets the rounded-down amount; leftover rupees go one each
+  // to the largest remainders, ties to the person listed first.
+  function byShares(amount, ids, weights) {
+    var total = ids.reduce(function (sum, id) { return sum + weights[id]; }, 0);
+    if (!total) return null;
+    var shares = {}, given = 0;
+    var rest = ids.map(function (id, i) {
+      shares[id] = Math.floor(amount * weights[id] / total);
+      given += shares[id];
+      return { id: id, part: (amount * weights[id]) % total, at: i };
+    });
+    rest.sort(function (a, b) { return b.part - a.part || a.at - b.at; });
+    for (var i = 0; i < amount - given; i++) shares[rest[i].id] += 1;
+    return shares;
+  }
+
+  // "Exact" mode: how much of the amount is still unassigned (negative means too much).
+  function exactStatus(amount, inputs, ids) {
+    var left = ids.reduce(function (sum, id) { return sum - (inputs[id] || 0); }, amount);
+    var text = left > 0 ? rupees(left) + " left to assign" : left < 0 ? rupees(left) + " too much" : "All assigned";
+    return { left: left, text: text };
+  }
+
+  // Rupees per person for any mode. The result always adds up to the amount;
+  // when that is impossible (exact numbers that do not add up, or no shares at all) it is null.
+  function computeShares(amount, mode, inputs, friendIds) {
+    var values = {};
+    friendIds.forEach(function (id) {
+      var v = inputs && inputs[id];
+      values[id] = v === undefined || v === "" ? (mode === "shares" ? 1 : 0) : Number(v);
+    });
+    if (!friendIds.length) return null;
+    if (mode === "shares") return byShares(amount, friendIds, values);
+    if (mode === "exact") {
+      var whole = friendIds.every(function (id) { return values[id] >= 0 && values[id] % 1 === 0; });
+      return whole && exactStatus(amount, values, friendIds).left === 0 ? values : null;
+    }
+    return split(amount, friendIds);
+  }
+
+  function total(trip) { return trip.expenses.reduce(function (sum, e) { return sum + e.amount; }, 0); }
+
+  // Only for display: the budget never changes balances or who pays whom.
+  function budgetStatus(spent, budget) {
+    var over = spent > budget;
+    return {
+      over: over,
+      percent: Math.min(100, Math.round(spent * 100 / budget)),
+      text: rupees(budget - spent) + (over ? " over budget" : " left")
+    };
+  }
+
   // For each friend: what they paid, their share, and the balance still open.
   // A positive balance means they get money back; negative means they have to pay.
   function summary(trip) {
@@ -18,8 +70,9 @@
     trip.expenses.forEach(function (e) {
       people[e.payer].paid += e.amount;
       people[e.payer].balance += e.amount;
-      var shares = split(e.amount, e.split);
+      var shares = e.shares || split(e.amount, e.split);
       Object.keys(shares).forEach(function (id) {
+        if (!people[id]) return;
         people[id].share += shares[id];
         people[id].balance -= shares[id];
       });
@@ -65,5 +118,7 @@
 
   function rupees(n) { return "₹" + Math.abs(n).toLocaleString("en-IN"); }
 
-  window.Money = { split: split, summary: summary, transfers: transfers, parseAmount: parseAmount, rupees: rupees };
+  window.Money = {
+    split: split, computeShares: computeShares, exactStatus: exactStatus, total: total, budgetStatus: budgetStatus, summary: summary, transfers: transfers, parseAmount: parseAmount, rupees: rupees
+  };
 })();

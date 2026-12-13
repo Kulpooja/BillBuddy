@@ -7,9 +7,11 @@ Double-click `index.html`. Nothing to install. It needs the internet.
 
 ## What it does
 - Create a trip and add friends
-- Add, edit and delete expenses (whole rupees, split equally)
+- Add, edit and delete expenses in whole rupees, split equally, by exact amounts or by shares
+- Set an optional trip budget
 - See what each person paid, their share and their balance
 - Settle up and mark payments as paid
+- Tabs for Trips, Insights (charts) and Profile (your name, theme)
 
 ## Good to know (Version 1)
 - Trips are saved online. Anyone with a trip link can see and change that trip. The long code stops strangers guessing it, but it is not real privacy.
@@ -17,4 +19,4 @@ Double-click `index.html`. Nothing to install. It needs the internet.
 - "Your trips" lists only the trips opened in that browser. Keep the link.
 
 ## Check the maths
-Open `tests/calculations.html`.
+Open `tests/calculations.html`, or run `node tests/money.test.js` if you have Node.

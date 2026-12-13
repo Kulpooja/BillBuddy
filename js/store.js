@@ -28,6 +28,8 @@
 
   window.Store = {
     seen: seen,
+    // Only this browser's list; nothing online is touched.
+    forget: function () { try { localStorage.removeItem(SEEN); } catch (e) { /* private mode */ } },
     remember: function (trip) {
       var list = seen(), item = { id: trip.id, name: trip.name, friends: trip.friends.length, expenses: trip.expenses.length };
       var i = list.findIndex(function (t) { return t.id === trip.id; });
@@ -35,11 +37,19 @@
       try { localStorage.setItem(SEEN, JSON.stringify(list)); } catch (e) { /* private mode: the link still works */ }
     },
     get: function (code) { return call("get_trip", { p_code: code }); },
-    createTrip: function (name, friends) { return call("create_trip", { p_name: name, p_friends: friends }); },
+    createTrip: function (name, friends, budget) {
+      var values = { p_name: name, p_friends: friends };
+      if (budget) values.p_budget = budget;
+      return call("create_trip", values);
+    },
+    setBudget: function (code, budget) { return call("set_budget", { p_code: code, p_budget: budget }); },
     addFriend: function (code, name) { return call("add_friend", { p_code: code, p_name: name }); },
     removeFriend: function (code, id) { return call("remove_friend", { p_code: code, p_friend: id }); },
     saveExpense: function (code, e) {
-      return call("save_expense", { p_code: code, p_expense: e.id, p_title: e.title, p_amount: e.amount, p_payer: e.payer, p_split: e.split });
+      var values = { p_code: code, p_expense: e.id, p_title: e.title, p_amount: e.amount, p_payer: e.payer, p_split: e.split };
+      // Left out for equal splits: the database then stores "equal" and no per-person amounts.
+      if (e.splitMode !== "equal") { values.p_split_mode = e.splitMode; values.p_shares = e.shares; values.p_split_inputs = e.splitInputs; }
+      return call("save_expense", values);
     },
     deleteExpense: function (code, id) { return call("delete_expense", { p_code: code, p_expense: id }); },
     addPayment: function (code, t, version) {

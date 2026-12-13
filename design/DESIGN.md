@@ -237,4 +237,5 @@ The HTML files in `design/` are pictures of the design only. Never copy their co
 - `create-trip.html`, `trip-home.html`, `add-expense.html`, `settle-up.html`
 - `empty.html`: a trip with no expenses yet
 - `error-trip-not-found.html`, `error-no-internet.html`
-- `explored/`: other looks that were tried; do not follow them
+- `explored/terracotta-ledger.html`: **the chosen look for the trip screen** (13 Dec 2026). Summary cards on every screen are peach with dark text. Where it differs from `trip-home.html`, follow this one.
+- other files in `explored/`: looks that were tried; do not follow them
