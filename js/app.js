@@ -102,6 +102,8 @@
       if (box) { box.textContent = e.message; box.scrollIntoView({ block: "center" }); } else toast(e.message);
     });
   }
+  var TAGLINE = '<p class="tagline">Split trip expenses with friends, stay buddies.</p>';
+
   function topBar(backTo, title, sub) {
     return '<header class="bar"><a class="round" href="' + backTo + '" aria-label="Back">' + icon("back") + "</a>" +
       "<div><h1>" + esc(title) + "</h1>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + '</div><span class="round ghost"></span></header>';
@@ -211,7 +213,7 @@
     if (!trips.length) return createScreen();
     var mine = turn;
     app.innerHTML =
-      '<header class="title"><div><p>Split with friends</p><h1>Your trips</h1></div>' + themeButton() + "</header>" + '<div id="reminders"></div>' +
+      '<header class="title"><div><p>BillBuddy</p><h1>Your trips</h1></div>' + themeButton() + "</header>" + TAGLINE + '<div id="reminders"></div>' +
       '<ul class="rows" id="trip-cards">' + tripCards(trips, {}) + "</ul>" +
       '<footer class="bottom"><a class="pill" href="#/new">' + icon("plus") + "Create a trip</a></footer>" + tabBar("trips");
     $("#trip-cards").addEventListener("click", function (e) {
@@ -236,7 +238,7 @@
   function createScreen() {
     var hasTrips = S.seen().length > 0;
     app.innerHTML =
-      (hasTrips ? topBar("#/", "Create a trip") : '<header class="title"><div><p>Split with friends</p><h1>Create a trip</h1></div>' + themeButton() + "</header>") +
+      (hasTrips ? topBar("#/", "Create a trip") : '<header class="title"><div><p>BillBuddy</p><h1>Create a trip</h1></div>' + themeButton() + "</header>" + TAGLINE) +
       '<label for="trip-name">Trip name</label>' +
       '<input id="trip-name" maxlength="40" placeholder="Goa Roadtrip" value="' + esc(draft.name) + '">' +
       '<label for="budget">Trip budget (₹), optional</label>' +
@@ -362,7 +364,7 @@
     var total = M.total(trip);
     var me = myId(trip);
     var friends = trip.friends.slice().sort(function (a, b) { return (b.id === me) - (a.id === me); });
-    var dates = "Split with friends";
+    var dates = "BillBuddy";
     if (trip.expenses.length) {
       var times = trip.expenses.map(function (e) { return e.createdAt; });
       var first = day(Math.min.apply(null, times)), last = day(Math.max.apply(null, times));
@@ -664,7 +666,7 @@
 
   function notFoundScreen() {
     app.innerHTML =
-      '<header class="title"><div><p>Split with friends</p></div></header>' +
+      '<header class="title"><div><p>BillBuddy</p></div></header>' +
       '<section class="card center"><span class="badge-icon big warm">' + icon("lost") + "</span><h2>Trip not found</h2>" +
       "<p>Check that you have the whole link. A trip link ends in a long code.</p>" +
       '<a class="pill" href="#/new">Create a new trip</a><a class="pill quiet" href="#/">Go to my trips</a></section>';
@@ -673,7 +675,7 @@
   function offlineScreen(code) {
     var known = S.seen().filter(function (t) { return t.id === code; })[0];
     app.innerHTML =
-      '<header class="title"><div><p><a href="#/">Split with friends</a></p></div></header>' +
+      '<header class="title"><div><p><a href="#/">BillBuddy</a></p></div></header>' +
       '<section class="card center"><span class="badge-icon big warm">' + icon("lost") + "</span><h2>No internet, try again</h2>" +
       "<p>Looks like you’re offline. Check your connection to see the latest " + esc(known ? known.name : "trip") + " expenses.</p>" +
       '<button type="button" class="pill" data-retry>Try again</button></section>';
@@ -709,7 +711,7 @@
   }
 
   /* ---------- Insights ---------- */
-  function heading(title) { return '<header class="title"><div><p>Split with friends</p><h1>' + title + "</h1></div></header>"; }
+  function heading(title) { return '<header class="title"><div><p>BillBuddy</p><h1>' + title + "</h1></div></header>"; }
 
   // One horizontal bar: a label, the rupee value, and a fill in proportion to the biggest value.
   function bar(label, value, max, cls) {
@@ -873,7 +875,7 @@
   function profileScreen() {
     var mine = ++turn, p = profile(), loaded = null;
     shown = location.hash;
-    app.innerHTML = '<header class="title"><div><p>Split with friends</p><h1>Profile</h1></div>' + themeButton() + "</header>" +
+    app.innerHTML = '<header class="title"><div><p>BillBuddy</p><h1>Profile</h1></div>' + themeButton() + "</header>" +
       '<section class="card me-card"><span class="avatar c0 large" id="initials" aria-hidden="true">' + esc(initials(p.name)) + "</span>" +
       '<div class="grow"><label for="my-name">Your name</label><input id="my-name" maxlength="24" autocomplete="off" placeholder="For example, Asha" value="' + esc(p.name) + '"></div></section>' +
       '<p class="hint" id="found" role="status"></p>' +

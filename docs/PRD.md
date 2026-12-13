@@ -1,4 +1,4 @@
-# Split with friends: Product Requirements
+# BillBuddy: Product Requirements
 
 ## Problem statement
 On group trips, different people pay for different things. By the end, nobody is sure who spent what or who still owes money. Working it out by hand is slow, error-prone and can feel awkward.

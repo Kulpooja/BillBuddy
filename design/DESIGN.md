@@ -1,11 +1,11 @@
 ---
-name: "Split with Friends"
+name: "BillBuddy"
 description: "Warm, dark-first group trip expense tracker with dusty slate-blue, terracotta-peach, and sage accents, rounded pill controls, and crisp tabular rupee typography."
 ---
 
 ## Overview
 
-**Split with Friends** is a mobile-first group trip expense web app built for friends travelling together across India. Inspired by modern tactile fintech interfaces, it pairs deep matte charcoal surfaces with soft, friendly pastel-muted cards—dusty slate blue, warm terracotta peach, and sage green—so money conversations feel calm, transparent, and effortless rather than transactional.
+**BillBuddy** is a mobile-first group trip expense web app built for friends travelling together across India. Inspired by modern tactile fintech interfaces, it pairs deep matte charcoal surfaces with soft, friendly pastel-muted cards—dusty slate blue, warm terracotta peach, and sage green—so money conversations feel calm, transparent, and effortless rather than transactional.
 
 Every screen prioritizes one-handed phone ergonomics: generous rounded corners (`20px–28px`), pill-shaped action buttons with large `48px+` tap targets, and tabular rupee (`₹`) figures that scan cleanly at a glance.
 

@@ -1,4 +1,4 @@
-# Split with friends
+# BillBuddy
 
 Track shared spending on a group trip and see who pays whom.
 
