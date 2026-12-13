@@ -102,72 +102,74 @@ colors:
 
 ## Typography
 
-**Instrument Sans** anchors headlines and rupee totals with clean neo-grotesque clarity, while **Plus Jakarta Sans** handles body copy, friend names, and pill labels with friendly geometric proportions. **Source Code Pro** is reserved for trip codes or UPI references if needed. All currency figures use `tabular-nums`.
+**Marcellus** for headings and large totals (one weight only, never bold it). **Montserrat** (400, 500, 600) for body copy, names, labels and buttons. All currency figures use `tabular-nums`.
+
+Chosen on 13 Dec 2026 as free stand-ins for **Rosan** (headings) and **Mont Regular** (body), which need paid web licences. Swap them only if licensed web font files are provided.
 
 ```yaml
 typography:
   display-lg:
-    fontFamily: "Instrument Sans"
+    fontFamily: "Marcellus"
     fontSize: 40px
-    fontWeight: 700
+    fontWeight: 400
     lineHeight: 48px
     letterSpacing: -0.75px
   display-lg-mobile:
-    fontFamily: "Instrument Sans"
+    fontFamily: "Marcellus"
     fontSize: 32px
-    fontWeight: 700
+    fontWeight: 400
     lineHeight: 38px
     letterSpacing: -0.5px
   headline-lg:
-    fontFamily: "Instrument Sans"
+    fontFamily: "Marcellus"
     fontSize: 28px
-    fontWeight: 600
+    fontWeight: 400
     lineHeight: 34px
     letterSpacing: -0.25px
   headline-md:
-    fontFamily: "Instrument Sans"
+    fontFamily: "Marcellus"
     fontSize: 22px
-    fontWeight: 600
+    fontWeight: 400
     lineHeight: 28px
     letterSpacing: -0.2px
   title-lg:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 18px
     fontWeight: 600
     lineHeight: 24px
     letterSpacing: 0px
   title-md:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 16px
     fontWeight: 600
     lineHeight: 22px
     letterSpacing: 0px
   body-lg:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 24px
     letterSpacing: 0px
   body-md:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
     letterSpacing: 0.1px
   label-lg:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 15px
     fontWeight: 600
     lineHeight: 20px
     letterSpacing: 0.1px
   label-md:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 13px
     fontWeight: 500
     lineHeight: 18px
     letterSpacing: 0.2px
   label-sm:
-    fontFamily: "Plus Jakarta Sans"
+    fontFamily: "Montserrat"
     fontSize: 11px
     fontWeight: 500
     lineHeight: 16px
@@ -238,4 +240,8 @@ The HTML files in `design/` are pictures of the design only. Never copy their co
 - `empty.html`: a trip with no expenses yet
 - `error-trip-not-found.html`, `error-no-internet.html`
 - `explored/terracotta-ledger.html`: **the chosen look for the trip screen** (13 Dec 2026). Summary cards on every screen are peach with dark text. Where it differs from `trip-home.html`, follow this one.
+- **Dark background** is charcoal grey `#222529` (cards `#2C3035`), not near-black.
+- **Bars on peach cards:** deep teal `#176675` fill on a pale `#FBE6DE` track with a `#94513F` outline. Never black.
+- **No lilac or indigo:** avatars and accents that used `#5B5D8C` are deep teal `#176675`. Initials are set in Marcellus.
+- **Main buttons and selected states** are aqua blue `#A9DCE3` with dark text (chosen 13 Dec 2026). This replaces the indigo pill.
 - other files in `explored/`: looks that were tried; do not follow them

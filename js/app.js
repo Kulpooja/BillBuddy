@@ -153,7 +153,7 @@
   ] }];
   var DRAWING = '<svg class="drawing" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
     '<rect width="320" height="150" fill="#566b85"/><circle cx="250" cy="42" r="22" fill="#e3a997"/>' +
-    '<path d="M0 150 90 55l55 60 45-40 130 75Z" fill="#5b5d8c"/><path d="M0 150v-25l70-25 90 40 80-30 80 25v15Z" fill="#74b48b"/></svg>';
+    '<path d="M0 150 90 55l55 60 45-40 130 75Z" fill="#176675"/><path d="M0 150v-25l70-25 90 40 80-30 80 25v15Z" fill="#74b48b"/></svg>';
 
   function cover(t) {
     var set = PHOTOS.filter(function (p) { return p.match.test(t.name); })[0];
