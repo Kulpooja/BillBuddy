@@ -105,7 +105,6 @@
   }
   // Grey shapes in place of a blank screen while something loads.
   var SKELETON = '<div class="skeleton" role="status"><span class="sr">Loading…</span><i></i><i></i><i></i></div>';
-  var TAGLINE = '<p class="tagline">Split trip expenses with friends, stay buddies.</p>';
 
   function topBar(backTo, title, sub) {
     return '<header class="bar"><a class="round" href="' + backTo + '" aria-label="Back">' + icon("back") + "</a>" +
@@ -239,7 +238,10 @@
     return '<h2 class="label">Active trip</h2><section class="card active"><div class="trip-line"><div class="grow"><b class="trip-name">' + esc(t.name) + "</b>" +
       "<small>" + plural(t.friends.length, "friend") + " · " + M.rupees(M.total(t)) + " spent</small></div>" +
       '<div class="standing">' + mineText(x) + "</div></div>" +
-      '<a class="pill coral" href="' + base + '/add">' + icon("plus") + "Add expense</a>" +
+      // Once per device: a nudge on a brand-new, empty trip.
+      (!t.expenses.length && read(TIP) !== "1" ?
+        '<div class="tip" role="note"><b>Takes 10 seconds</b><p>Who paid, how much, and split with whom. BillBuddy does the maths.</p><button type="button" class="pill dark" id="home-tip-ok">Got it</button></div>' : "") +
+      '<a class="pill coral' + (!t.expenses.length && read(TIP) !== "1" ? " ringed" : "") + '" id="home-add" href="' + base + '/add">' + icon("plus") + "Add expense</a>" +
       '<a class="pill outline" href="' + base + '">Open trip</a></section>';
   }
 
@@ -295,6 +297,8 @@
     // Only the trips created or opened on this device are ever asked for.
     loadSeen(null, 30).then(function (got) {
       if (mine !== turn || !$("#home")) return;
+      seen = S.seen();   // deleted trips have just dropped off
+      if (!seen.length) return emptyHome();
       var loaded = {};
       got.trips.forEach(function (t) { S.remember(t); loaded[t.id] = standingOf(t, seen.filter(function (x) { return x.id === t.id; })[0] || {}); });
       var list = seen.map(function (x) { return loaded[x.id]; }).filter(Boolean);
@@ -312,6 +316,12 @@
         (active ? activeCard(active) : got.offline ? "" : '<a class="pill" href="#/new">' + icon("plus") + "New trip</a>") + newTrip + (rows ? '<ul class="rows">' + rows + "</ul>" : '<p class="hint">No other trips yet.</p>') +
         '<div id="recent"></div>';
 
+      on("#home-add", "click", function () { write(TIP, "1"); });
+      on("#home-tip-ok", "click", function () {
+        write(TIP, "1");
+        $(".active .tip").parentNode.removeChild($(".active .tip"));
+        $("#home-add").classList.remove("ringed");
+      });
       if ($("#remind")) $("#remind").addEventListener("click", function () { T.event("reminder_sent", {}); });
 
       recentActivity(sortedBy(list, function (x) { return x.updated; }).slice(0, 10).map(function (x) { return x.trip; })).then(function (events) {
@@ -337,7 +347,7 @@
 
   function nameScreen() {
     var name = profile().name;
-    app.innerHTML = stepTop(onboarded() ? "#/" : "#/welcome", 1) +
+    app.innerHTML = stepTop(onboarded() ? "#/" : "#/intro/3", 1) +
       '<h1 class="question">What should friends call you?</h1>' +
       '<p class="hint">This is how you’ll show up in every trip and every split.</p>' +
       '<form id="name-form" novalidate><label for="call-me">Your name</label>' +
@@ -358,6 +368,7 @@
       var p = profile();
       p.name = typedName;
       saveProfile(p);
+      if (!onboarded()) T.event("name_entered", {});
       if (location.hash === "#/new") render(); else go("#/new");
     });
     preview();
@@ -384,7 +395,9 @@
         '<button type="button" class="link left" id="open-budget">+ Set a budget (optional)</button>') +
       '<p class="error" role="alert"></p>' +
       '<div class="onb-actions"><button type="button" class="pill" id="create">Create trip</button>' +
-      '<p class="hint centred">You can add more friends later with a link</p></div>';
+      '<p class="hint centred">You can add more friends later with a link</p>' +
+      (onboarded() ? "" : '<button type="button" class="link" id="later">I’ll do this later</button>') + "</div>";
+    if ($("#later")) $("#later").addEventListener("click", function () { setOnboarded(); completed("new"); go("#/"); });
 
     function markPicks() {
       $$("[data-quick]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-quick") === draft.name)); });
@@ -417,6 +430,7 @@
       var budget = draft.budget.trim() ? M.parseAmount(draft.budget) : null;
       if (draft.budget.trim() && !budget) { $(".error").textContent = BUDGET_HELP; return; }
       var code, names = [me].concat(draft.friends), made = { friends: names.length, has_budget: !!budget };
+      var first = !onboarded();
       act($("#create"), S.createTrip(name, names, budget).then(function (c) {
         code = c;
         // The first name is you. If this look-up fails, the trip link asks instead.
@@ -429,8 +443,8 @@
         T.event("trip_created", made);
         draft = { name: "", budget: "", friends: [], budgetOpen: false };
         setOnboarded();
-        replay = false;
-        go("#/trip/" + code);
+        if (first) { T.event("first_trip_created", { friends: made.friends }); completed("new"); }
+        go(first ? "#/" : "#/trip/" + code);
       });
     });
   }
@@ -493,8 +507,8 @@
     var base = "#/trip/" + trip.id;
     app.innerHTML =
       topBar(base, "Trip budget", trip.name) +
-      '<form id="budget-form" novalidate><label for="budget">Trip budget (₹)</label>' +
-      '<input id="budget" inputmode="numeric" autocomplete="off" placeholder="50000" value="' + (trip.budget || "") + '">' +
+      '<form id="budget-form" novalidate><label for="budget">Trip budget</label>' +
+      '<span class="money-field"><i aria-hidden="true">₹</i><input id="budget" inputmode="numeric" autocomplete="off" placeholder="50000" value="' + (trip.budget || "") + '"></span>' +
       '<p class="hint">The budget only tracks spending. It does not change who owes what.</p>' +
       '<p class="error" role="alert"></p>' +
       '<button class="pill" id="save-budget">Save budget</button>' +
@@ -512,6 +526,7 @@
 
   function tripScreen(trip) {
     var base = "#/trip/" + trip.id;
+    var hint = hintFor === trip.id ? '<div class="strip join-hint" role="note"><span class="grow">Tap + to add an expense you paid.</span><button type="button" class="link" id="hint-ok">Got it</button></div>' : "";
     var people = M.summary(trip);
     var total = M.total(trip);
     var me = myId(trip);
@@ -525,11 +540,11 @@
     var head =
       '<header class="title"><a class="round peach" href="#/" aria-label="Back to Home">' + icon("back") + "</a>" +
       '<div class="grow"><p>' + dates + "</p><h1>" + esc(trip.name) + "</h1></div>" +
-      '<a class="round" href="' + base + '/friends" aria-label="Friends">' + icon("people") + "</a></header>";
+      '<a class="round" href="' + base + '/friends" aria-label="Trip settings">' + icon("people") + "</a></header>";
 
     if (!trip.expenses.length) {
       var tip = read(TIP) !== "1";
-      app.innerHTML = head +
+      app.innerHTML = head + hint +
         '<section class="hero">' + spentBlock(trip, 0) + '<span class="chip">' + plural(trip.friends.length, "friend") + "</span></section>" +
         '<section class="card center"><span class="badge-icon big warm">' + icon("receipt") + "</span><h2>No expenses yet</h2>" +
         "<p>Add your first cab ride, homestay booking or chai stop to start tracking who owes whom.</p>" +
@@ -537,7 +552,7 @@
         (tip ? '<div class="tip" role="note"><b>Takes 10 seconds</b><p>Who paid, how much, and split with whom. BillBuddy does the maths.</p><button type="button" class="pill dark" id="tip-ok">Got it</button></div>' : "") +
         '<button type="button" class="pill quiet" data-share>' + icon("share") + "Copy trip link</button></section>" + tabBar("home");
     } else {
-      app.innerHTML = head + ledger(trip, people, total, me) +
+      app.innerHTML = head + hint + ledger(trip, people, total, me) +
         '<div class="heading middle"><h2>Who owes whom</h2><a class="pill quiet small" href="' + base + '/settle">Settle up</a></div>' +
         '<ul class="rows">' + friends.map(function (f) {
           var p = people[f.id], l = balanceLabel(p.balance), mine = f.id === me;
@@ -552,6 +567,7 @@
         '<button type="button" class="round" data-share aria-label="Copy trip link">' + icon("share") + "</button></footer>" + tabBar("home");
     }
     on("[data-share]", "click", function () { copyLink(location.href); });
+    on("#hint-ok", "click", function () { hintFor = ""; $(".join-hint").parentNode.removeChild($(".join-hint")); });
     on("#first-add", "click", function () { write(TIP, "1"); });
     on("#tip-ok", "click", function () {
       write(TIP, "1");
@@ -661,10 +677,10 @@
       '<div class="group" data-view="simple">' +
       '<div class="big-amount"><label for="amount">Amount</label><div><span aria-hidden="true">₹</span>' +
       '<input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" size="1" value="' + (expense ? expense.amount : "") + '"></div></div>' +
-      '<label for="title">What for</label><input id="title" maxlength="60" autocomplete="off" placeholder="Dinner, cab, homestay" value="' + esc(expense ? expense.title : "") + '">' +
       '<p class="field-name">Category</p><div class="picks" id="cats">' + CATS.map(function (c) {
         return '<button type="button" class="pick" data-cat="' + c[0] + '">' + icon(c[2]) + c[1] + "</button>";
       }).join("") + "</div>" +
+      '<label for="title">What for</label><input id="title" maxlength="60" autocomplete="off" placeholder="Dinner, cab, homestay" value="' + esc(expense ? expense.title : "") + '">' +
       '<section class="card paid-card"><div class="grow"><label for="payer">Paid by</label>' +
       '<select id="payer">' + trip.friends.map(function (f) {
         return '<option value="' + f.id + '"' + (f.id === payer ? " selected" : "") + ">" + called(f) + "</option>";
@@ -674,7 +690,7 @@
       '<section class="card group" id="paid-many"><div class="card-top"><span>Paid by (multiple)</span><b class="money" id="paid-count"></b></div>' +
       trip.friends.map(function (f) {
         return '<div class="split-row"><label class="grow" for="p-' + f.id + '">' + called(f) + "</label>" +
-          '<input class="exact" id="p-' + f.id + '" data-paid="' + f.id + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(paid[f.id]) + '"></div>';
+          '<span class="money-field small"><i aria-hidden="true">₹</i><input class="exact" id="p-' + f.id + '" data-paid="' + f.id + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + esc(paid[f.id]) + '"></span></div>';
       }).join("") + '<button type="button" class="link accent left" id="one-payer">Only one person paid</button></section>' +
 
       '<div class="segmented four" id="modes" data-view="split" role="radiogroup" aria-label="How to split">' + MODES.map(function (m) {
@@ -706,8 +722,9 @@
         if (mode === "exact" || mode === "percent") {
           var isPercent = mode === "percent";
           return '<li class="split-row"><label class="grow" for="x-' + id + '">' + name + (isPercent ? "<small>" + money + "</small>" : "") + "</label>" +
+            (isPercent ? "" : '<span class="money-field small"><i aria-hidden="true">₹</i>') +
             '<input class="exact" id="x-' + id + '" data-' + mode + '="' + id + '" inputmode="' + (isPercent ? "decimal" : "numeric") + '" autocomplete="off" placeholder="0" value="' +
-            esc(isPercent ? percent[id] : included[id] ? exact[id] : "") + '">' + (isPercent ? "<span>%</span>" : "") + "</li>";
+            esc(isPercent ? percent[id] : included[id] ? exact[id] : "") + '">' + (isPercent ? "<span>%</span>" : "</span>") + "</li>";
         }
         if (mode === "shares") {
           return '<li class="split-row"><span class="grow">' + name + "<small>" + money + "</small></span>" +
@@ -762,6 +779,8 @@
 
     function update() {
       var now = current(), amount = now.amount, n = now.ids.length;
+      // The amount box is as wide as what is in it, on every phone.
+      $("#amount").style.width = (($("#amount").value.length || 1) + 0.3) + "ch";
       // While an exact split is unfinished, show what has been typed so far.
       var preview = now.shares || (mode === "equal" ? M.split(0, now.ids) : mode === "exact" ? now.inputs : {});
       $$("[data-share-of]").forEach(function (el) {
@@ -803,7 +822,9 @@
       window.scrollTo(0, 0);
     }
 
-    var form = $("#expense");
+    var form = $("#expense"), filled = "";
+    // Tapping into a filled-in word selects it, so typing replaces it.
+    $("#title").addEventListener("focus", function (e) { if (filled && e.target.value === filled) e.target.select(); });
     function changed(e) {
       var el = e.target;
       if (el.id === "payer") payer = el.value;
@@ -821,7 +842,14 @@
     form.addEventListener("change", changed);
     form.addEventListener("click", function (e) {
       var cat = e.target.closest("[data-cat]");
-      if (cat) { category = cat.getAttribute("data-cat"); drawCats(); return; }
+      if (cat) {
+        category = cat.getAttribute("data-cat");
+        drawCats();
+        // Fill "What for" with the category's name, but never over something typed.
+        var box = $("#title"), word = category === "other" ? "" : CATS.filter(function (c) { return c[0] === category; })[0][1];
+        if (!box.value.trim() || box.value === filled) { box.value = filled = word; update(); }
+        return;
+      }
       var button = e.target.closest("[data-step]");
       if (!button) return;
       var id = button.getAttribute("data-id");
@@ -987,7 +1015,7 @@
       Object.keys(e.shares || {}).forEach(function (id) { if (e.shares[id] > 0) used[id] = "Has a share in an expense"; });
     });
     app.innerHTML =
-      topBar("#/trip/" + trip.id, "Friends", trip.name) +
+      topBar("#/trip/" + trip.id, "Trip settings", trip.name) + "<h2>Friends</h2>" +
       '<form id="add-friend" class="inline"><input id="friend" autocapitalize="words" maxlength="24" autocomplete="off" aria-label="Friend’s name" placeholder="Friend’s name"><button class="pill slate">Add</button></form>' +
       '<p class="error" role="alert"></p>' +
       '<ul class="rows">' + trip.friends.map(function (f) {
@@ -999,8 +1027,9 @@
       }).join("") + "</ul>" +
       '<p class="hint">Tap a circle to add a photo. Photos stay on this device.</p>' +
       '<p class="hint">New friends are not added to earlier expenses. Edit an expense to include them.</p>' +
-      '<div id="activity"></div>';
+      '<div id="activity"></div><div id="leave"></div>';
     showActivity(trip);
+    showLeave(trip);
 
     on("[data-photo]", "change", function (e) {
       var id = e.target.getAttribute("data-photo"), file = e.target.files[0];
@@ -1020,6 +1049,86 @@
     on("[data-remove]", "click", function (e) {
       var button = e.currentTarget;
       act(button, S.removeFriend(trip.id, button.getAttribute("data-remove")), render);
+    });
+  }
+
+  /* ---------- Delete or leave a trip ---------- */
+  // A small "are you sure" box. Cancel is the default; Escape and tapping outside also cancel.
+  var closeAsk = null;
+  function ask(title, text, action) {
+    return new Promise(function (answer) {
+      var from = document.activeElement, veil = document.createElement("div");
+      veil.className = "veil";
+      veil.innerHTML = '<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text">' +
+        '<h2 id="ask-title">' + esc(title) + '</h2><p id="ask-text">' + esc(text) + "</p>" +
+        '<button type="button" class="pill" id="ask-no">Cancel</button>' +
+        '<button type="button" class="pill outline leave" id="ask-yes">' + esc(action) + "</button></div>";
+      var no = veil.querySelector("#ask-no"), yes = veil.querySelector("#ask-yes");
+      function keys(e) {
+        if (e.key === "Escape") { e.preventDefault(); done(false); }
+        if (e.key === "Tab") { e.preventDefault(); (document.activeElement === no ? yes : no).focus(); }
+      }
+      function done(result) {
+        closeAsk = null;
+        document.removeEventListener("keydown", keys);
+        document.body.removeChild(veil);
+        app.inert = false;
+        if (!result && from && document.contains(from)) from.focus();
+        answer(result);
+      }
+      closeAsk = function () { done(false); };
+      no.addEventListener("click", function () { done(false); });
+      yes.addEventListener("click", function () { done(true); });
+      veil.addEventListener("click", function (e) { if (e.target === veil) done(false); });
+      document.addEventListener("keydown", keys);
+      document.body.appendChild(veil);
+      app.inert = true;
+      no.focus();
+    });
+  }
+
+  // Everything this device remembers about a trip it no longer lists.
+  function forgetTrip(id) {
+    S.unremember(id);
+    var all = choices();
+    delete all[id];
+    write(ME, JSON.stringify(all));
+  }
+
+  function showLeave(trip) {
+    var box = $("#leave");
+    S.canDelete(trip.id).catch(function (e) {
+      // Before the database update: the first friend counts as the creator.
+      return e.code === "PGRST202" && trip.friends.length > 0 && myId(trip) === trip.friends[0].id;
+    }).then(function (creator) {
+      if (!document.contains(box)) return;
+      box.innerHTML = '<button type="button" class="pill outline leave" id="leave-trip">' + (creator ? "Delete trip" : "Leave trip") + "</button>";
+      $("#leave-trip").addEventListener("click", function () {
+        var button = $("#leave-trip");
+        if (!creator) {
+          ask("Leave " + trip.name + "?", "It will be removed from your Home. Others can still see it, and you can rejoin with the link.", "Leave trip").then(function (yes) {
+            if (!yes) return;
+            forgetTrip(trip.id);
+            T.event("trip_left", {});
+            go("#/");
+            toast("You left the trip.");
+          });
+          return;
+        }
+        ask("Delete " + trip.name + "?", "This removes all expenses and balances for everyone in the trip. This can't be undone.", "Delete trip").then(function (yes) {
+          if (!yes) return;
+          button.disabled = true;
+          S.deleteTrip(trip.id).then(function () {
+            forgetTrip(trip.id);
+            T.event("trip_deleted", {});
+            go("#/");
+            toast("Trip deleted");
+          }, function (e) {
+            button.disabled = false;
+            toast(e.code === "PGRST202" ? "Deleting needs the database update first." : e.message);
+          });
+        });
+      });
     });
   }
 
@@ -1071,20 +1180,94 @@
     on("[data-retry]", "click", function () { shown = ""; render(); });
   }
 
-  /* ---------- Welcome ---------- */
-  var replay = false;   // "Replay intro" in Profile
-  var BENEFITS = ["Add an expense in 10 seconds", "See who owes whom, instantly", "Share one link, everyone adds their bills"];
+  /* ---------- Intro: three slides for a new visitor ---------- */
+  var SLIDES = [
+    ["intro-1-receipts", "A pile of trip receipts with question marks", "Trips are fun. Splitting bills isn’t.", "BillBuddy keeps track of who paid what, so you don’t have to."],
+    ["intro-2-split", "An expense split equally between three friends in 10 seconds", "Add any expense in 10 seconds.", "Equal or custom splits, multiple payers, all in whole rupees."],
+    ["intro-3-link", "One trip link connecting four friends", "One link. Everyone’s in.", "Share the trip on WhatsApp, friends add their own bills, and you settle up at the end."]
+  ];
+  var slide = 0, gliding = null, started = false;
+  // Marks the first screen of a new person's visit: flow "new" (opened the app) or "invite" (opened a link).
+  function start(flow) {
+    if (started || onboarded()) return;
+    started = true;
+    T.event("onboarding_started", { flow: flow });
+  }
+  function completed(flow) { T.event("onboarding_completed", { flow: flow }); }
   function logo(size) { return '<img class="logo" src="assets/logo.svg" alt="" width="' + size + '" height="' + size + '">'; }
 
-  function welcomeScreen() {
-    app.innerHTML = (replay ? '<a class="link close" href="#/profile" id="close-intro">Close</a>' : "") +
-      '<div class="onb hello">' + logo(132) + '<h1 class="wordmark">Bill<span>Buddy</span></h1>' + TAGLINE + "</div>" +
-      '<ul class="rows">' + BENEFITS.map(function (b, i) {
-        return '<li class="row benefit"><i class="dot' + (i % 2 ? " mint" : "") + '" aria-hidden="true"></i><span class="grow">' + b + "</span></li>";
-      }).join("") + "</ul>" +
-      '<div class="onb-actions"><a class="pill" href="#/name">Start a trip</a>' +
-      '<a class="pill outline" href="#/demo">See a demo trip</a><p class="hint centred">No sign-up needed</p></div>';
-    if (replay) $("#close-intro").addEventListener("click", function () { replay = false; setOnboarded(); });
+  // The slide named in the address (#/intro/2), as 0, 1 or 2.
+  function slideAsked() { return Math.min(3, Math.max(1, Number(route()[1]) || 1)) - 1; }
+
+  function markSlide(next) {
+    slide = next;
+    $$(".dots i").forEach(function (d, i) { d.className = i === next ? "on" : ""; });
+    $(".dots").setAttribute("aria-label", "Screen " + (next + 1) + " of 3");
+    $("#next-slide").textContent = next === 2 ? "Get started" : "Next";
+    $("#intro-demo").hidden = next !== 2;
+    $$(".slide-page").forEach(function (page, i) { page.setAttribute("aria-hidden", String(i !== next)); });
+    T.event("intro_viewed", { slide: next + 1 });
+  }
+  function glideTo(next) {
+    var strip = $(".slides"), from = slide;
+    gliding = next;
+    strip.scrollTo({ left: next * strip.clientWidth, behavior: "smooth" });
+    // Some phones skip or cut short a smooth scroll: make sure it arrives, and listen to swipes again.
+    setTimeout(function () {
+      if (gliding !== next) return;
+      gliding = null;
+      var position = strip.scrollLeft / strip.clientWidth;
+      // Somewhere else entirely means the person swiped on: leave them there and catch up.
+      if (position < Math.min(from, next) - 0.5 || position > Math.max(from, next) + 0.5) strip.dispatchEvent(new Event("scroll"));
+      else if (Math.abs(position - next) > 0.01) strip.scrollTo({ left: next * strip.clientWidth, behavior: "instant" });
+    }, 600);
+  }
+
+  function introScreen() {
+    var wanted = slideAsked();
+    // Already on the intro (the phone's Back button): just slide across.
+    if ($(".slides")) { if (wanted !== slide) { glideTo(wanted); markSlide(wanted); } return; }
+    start("new");
+    app.innerHTML = '<div class="intro"><button type="button" class="link skip" id="skip">Skip</button>' +
+      '<div class="slides">' + SLIDES.map(function (x) {
+        return '<section class="slide-page"><img src="assets/intro/' + x[0] + '.svg" alt="' + x[1] + '" width="300" height="260">' +
+          "<h1>" + x[2] + "</h1><p>" + x[3] + "</p></section>";
+      }).join("") + "</div>" +
+      '<p class="dots" role="img"><i></i><i></i><i></i></p>' +
+      '<div class="intro-actions"><button type="button" class="pill" id="next-slide"></button>' +
+      '<a class="pill outline" id="intro-demo" href="#/demo">See a demo trip</a></div></div>';
+    var strip = $(".slides");
+    strip.scrollLeft = wanted * strip.clientWidth;
+    markSlide(wanted);
+    // Each new slide gets its own address, so Back returns to the one before.
+    function address(next, forward) {
+      history[forward ? "pushState" : "replaceState"](null, "", "#/intro/" + (next + 1));
+      tracked = location.hash;
+    }
+    var settle;
+    strip.addEventListener("scroll", function () {
+      clearTimeout(settle);
+      settle = setTimeout(function () {
+        var at = Math.round(strip.scrollLeft / strip.clientWidth);
+        if (gliding !== null) { if (at === gliding) gliding = null; return; }
+        if (at !== slide && SLIDES[at]) { address(at, at > slide); markSlide(at); }
+      }, 80);
+    });
+    // A finger, mouse or trackpad on the slides takes over from any automatic glide.
+    ["touchstart", "pointerdown", "wheel"].forEach(function (name) {
+      strip.addEventListener(name, function () { gliding = null; }, { passive: true });
+    });
+    $("#next-slide").addEventListener("click", function () {
+      if (slide === 2) return go("#/name");
+      var next = slide + 1;
+      address(next, true);
+      glideTo(next);
+      markSlide(next);
+    });
+    $("#skip").addEventListener("click", function () {
+      T.event("intro_skipped", { slide: slide + 1 });
+      go("#/name");
+    });
   }
 
   // Who pays whom, in words: "Riya owes you ₹600".
@@ -1123,16 +1306,30 @@
   }
 
   /* ---------- Opening a shared link: "Which one are you?" ---------- */
-  var notNow = {};
+  var notNow = {}, invited = {}, hintFor = "";
+
+  function inviteHead(trip) {
+    return logo(72) + "<p>" + esc(trip.friends.length ? trip.friends[0].name : "A friend") + " invited you to</p>" +
+      "<h1>" + esc(trip.name) + "</h1><small>" + plural(trip.friends.length, "friend") + " · " + M.rupees(M.total(trip)) + " spent so far</small>";
+  }
+
+  // A new person first sees who invited them. Nothing is remembered until they join.
+  function inviteScreen(trip) {
+    start("invite");
+    T.event("invite_viewed", { friends: trip.friends.length });
+    app.innerHTML = '<div id="join" class="invite"><div class="onb hello">' + inviteHead(trip) +
+      '<p class="lead">BillBuddy splits trip expenses so everyone knows who owes whom.</p></div>' +
+      '<div class="onb-actions"><button type="button" class="pill" id="invite-go">Continue</button></div></div>';
+    $("#invite-go").addEventListener("click", function () { invited[trip.id] = true; window.scrollTo(0, 0); joinScreen(trip); });
+  }
 
   function joinScreen(trip) {
-    // From here on this device is not "new"; the question itself returns until it is answered.
-    setOnboarded();
+    var newcomer = !onboarded();
+    if (newcomer && !invited[trip.id]) return inviteScreen(trip);
     var people = M.summary(trip), chosen = idByName(trip, profile().name);
     function owes(b) { return b < 0 ? "owes " + M.rupees(b) : b > 0 ? "gets back " + M.rupees(b) : "settled"; }
     app.innerHTML =
-      '<div class="onb hello">' + logo(72) + "<p>" + esc(trip.friends.length ? trip.friends[0].name : "A friend") + " invited you to</p>" +
-      "<h1>" + esc(trip.name) + "</h1><small>" + plural(trip.friends.length, "friend") + " · " + M.rupees(M.total(trip)) + " spent so far</small></div>" +
+      (newcomer ? '<button type="button" class="round" id="to-invite" aria-label="Back">' + icon("back") + "</button>" : '<div class="onb hello">' + inviteHead(trip) + "</div>") +
       '<form id="join" novalidate><fieldset><legend>Which one are you?</legend><ul class="rows">' + trip.friends.map(function (f) {
         return '<li><label class="row who-row"><input type="radio" name="who" value="' + f.id + '"' + (f.id === chosen ? " checked" : "") + ">" +
           '<span class="grow">' + esc(f.name) + "</span><small>" + owes(people[f.id].balance) + "</small></label></li>";
@@ -1148,11 +1345,21 @@
       $("#join-go").textContent = name ? "Join as " + name : "Join trip";
       $("#join-go").disabled = !name;
     }
+    // Joining (or "Not now") ends a new person's first visit.
+    function welcomeDone(fresh) {
+      S.remember(fresh);
+      if (!newcomer) return;
+      setOnboarded();
+      hintFor = fresh.id;
+      completed("invite");
+    }
+    if ($("#to-invite")) $("#to-invite").addEventListener("click", function () { invited[trip.id] = false; inviteScreen(trip); });
     function finish(fresh, id, added) {
       saveMine(fresh.id, id);
+      welcomeDone(fresh);
       T.event("joined_via_link", { friends: fresh.friends.length, added_self: !!added });
       var p = profile();
-      if (!p.name) { p.name = friendName(fresh, id); saveProfile(p); }
+      if (!p.name || newcomer) { p.name = friendName(fresh, id); saveProfile(p); }
       window.scrollTo(0, 0);
       draw(fresh);
     }
@@ -1163,7 +1370,7 @@
       label();
     });
     $("#who-name").addEventListener("input", label);
-    $("#join-later").addEventListener("click", function () { notNow[trip.id] = true; draw(trip); });
+    $("#join-later").addEventListener("click", function () { notNow[trip.id] = true; welcomeDone(trip); draw(trip); });
     $("#join").addEventListener("submit", function (e) {
       e.preventDefault();
       if (chosen !== "new") { if (chosen) finish(trip, chosen); return; }
@@ -1173,7 +1380,7 @@
       var here = location.hash;
       act($("#join-go"), S.addFriend(trip.id, name).then(function () { return S.get(trip.id); }).then(function (fresh) {
         trip = fresh;
-      }), function () { if (location.hash === here) { S.remember(trip); finish(trip, idByName(trip, name), true); } });
+      }), function () { if (location.hash === here) finish(trip, idByName(trip, name), true); });
     });
     label();
   }
@@ -1196,6 +1403,7 @@
     app.innerHTML =
       '<header class="title"><a class="round peach" href="#/" aria-label="Back">' + icon("back") + "</a>" +
       '<div class="grow"><p>Sample trip</p><h1>' + esc(trip.name) + '</h1></div><span class="tag down">Demo</span></header>' +
+      '<a class="strip demo-banner" href="' + (profile().name && onboarded() ? "#/new" : "#/name") + '">This is a demo · <b>Start your own trip</b></a>' +
       '<p class="hint">This is made-up data to look around. Nothing here is saved online.</p>' +
       ledger(trip, M.summary(trip), M.total(trip), me, true) +
       '<section class="card"><h2>Who owes whom</h2><ul class="owes">' + oweLines(trip, me) + "</ul></section>" +
@@ -1203,7 +1411,6 @@
         return '<li class="row">' + expenseIcon(e.title, e.category) + '<span class="grow"><b>' + esc(e.title) + "</b><small>Paid by " +
           paidText(trip, e, me) + '</small></span><b class="money">' + M.rupees(e.amount) + "</b></li>";
       }).join("") + "</ul>" +
-      '<a class="pill" href="' + (profile().name ? "#/new" : "#/name") + '">Start your own trip</a>' +
       '<button type="button" class="pill danger" id="delete-demo">Delete demo</button>';
     $("#delete-demo").addEventListener("click", function () { drop(DEMO); go("#/"); });
   }
@@ -1214,10 +1421,15 @@
     var codes = S.seen().map(function (t) { return t.id; }).slice(0, limit || 10);
     if (wanted && codes.indexOf(wanted) < 0) codes.push(wanted);
     return Promise.all(codes.map(function (code) {
-      return S.get(code).then(function (trip) { return { trip: trip }; }, function (e) { return { offline: e.offline }; });
+      return S.get(code).then(function (trip) {
+        if (trip) return { trip: trip };
+        forgetTrip(code);
+        return { gone: true };
+      }, function (e) { return { offline: e.offline }; });
     })).then(function (results) {
       var trips = results.filter(function (r) { return r.trip; }).map(function (r) { return r.trip; });
-      return { trips: trips, failed: results.length - trips.length, offline: !trips.length && results.some(function (r) { return r.offline; }) };
+      var gone = results.filter(function (r) { return r.gone; }).length;
+      return { trips: trips, failed: results.length - trips.length - gone, offline: !trips.length && results.some(function (r) { return r.offline; }) };
     });
   }
   function failedNote(n) { return n ? '<p class="hint" role="status">Couldn’t load ' + plural(n, "trip") + "</p>" : ""; }
@@ -1416,9 +1628,6 @@
       '<p><b>Usage</b>How the app is used is measured anonymously, to improve it. No names or trip names are sent.</p>' +
       '<p>Anyone with a trip link can see and change that trip.</p></section>' +
       '<ul class="rows">' + toggle("usage", "Share anonymous usage data", "Turn off to send nothing about how you use BillBuddy.", T.allowed()) + "</ul>" +
-      '<button type="button" class="pill quiet" id="replay">Replay intro</button>' +
-      '<button type="button" class="pill quiet" id="forget-device">Forget this device</button>' +
-      '<button type="button" class="pill danger" id="forget">Delete trip</button>' +
       '<p class="hint">Your name and settings are saved on this device only.</p>' + tabBar("profile");
 
     // Where the name was found, and what that adds up to.
@@ -1471,25 +1680,6 @@
       fresh[e.target.getAttribute("data-setting")] = e.target.checked;
       saveProfile(fresh);
     });
-    $("#replay").addEventListener("click", function () {
-      [ONBOARDED, OLD_ONBOARDED, TIP, FIRSTS].forEach(drop);
-      replay = true;
-      go("#/welcome");
-    });
-    $("#forget-device").addEventListener("click", function () {
-      if (!confirm("Give this device a new anonymous ID?\n\nYour trips and name stay. Activity already recorded stays in each trip.")) return;
-      S.forgetDevice();
-      T.reset();
-      toast("This device has a new ID.");
-    });
-    $("#forget").addEventListener("click", function () {
-      if (!confirm("Delete all trips, photos and your name from this device?\n\nNothing is deleted online: anyone with a trip link can still open it. Keep your links, because these trips will no longer be listed here.")) return;
-      S.forget();
-      [PROFILE, PHOTOKEY, ME, NAME, FIRSTS, DEMO].forEach(drop);
-      profileScreen();
-      toast("Deleted from this device.");
-    });
-
     return loadSeen().then(function (got) {
       if (mine !== turn) return;
       loaded = got;
@@ -1505,6 +1695,38 @@
   var tracked = null;  // the address last counted as "viewed"
 
   function route() { return location.hash.replace(/^#\/?/, "").split("/"); }
+
+  /* ---------- Input boxes: the same behaviour everywhere ---------- */
+  var TEXT_FIELD = 'input:not([type="radio"]):not([type="checkbox"]):not([type="file"])';
+  var lastField = null;
+  // The keyboard's Enter key says "next" where another box follows, otherwise "done".
+  // When an error message appears, the box it is about gets an amber edge until it is typed in.
+  new MutationObserver(function () {
+    $$(TEXT_FIELD).forEach(function (el) {
+      if (!el.getAttribute("enterkeyhint")) el.setAttribute("enterkeyhint", /^(amount|trip-name)$/.test(el.id) ? "next" : "done");
+    });
+    var message = $(".error");
+    if (!message || !message.textContent) return;
+    var boxes = $$(TEXT_FIELD).filter(function (el) { return el.type !== "date" && el.getClientRects().length; });
+    var wrong = boxes.filter(function (el) { return !el.value.trim() && el.id !== "budget"; })[0] || (boxes.indexOf(lastField) >= 0 ? lastField : boxes[0]);
+    if (wrong) wrong.setAttribute("aria-invalid", "true");
+  }).observe(app, { subtree: true, childList: true, characterData: true });
+  app.addEventListener("input", function (e) { e.target.removeAttribute("aria-invalid"); });
+  // Keep the box being typed in, and the Save button, above the keyboard.
+  app.addEventListener("focusin", function (e) {
+    if (!e.target.matches(TEXT_FIELD)) return;
+    lastField = e.target;
+    var box = e.target;
+    setTimeout(function () { if (document.activeElement === box) box.scrollIntoView({ block: "nearest" }); }, 300);
+  });
+  if (window.visualViewport) {
+    var keyboard = function () {
+      var hidden = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+      document.documentElement.style.setProperty("--keyboard", hidden + "px");
+    };
+    window.visualViewport.addEventListener("resize", keyboard);
+    window.visualViewport.addEventListener("scroll", keyboard);
+  }
 
   function draw(trip) {
     var parts = route(), page = parts[2], id = parts[3];
@@ -1525,21 +1747,24 @@
 
   function render() {
     var parts = route();
-    // A brand-new visitor sees the welcome. Only a trip link someone sent goes straight in.
-    var isNew = !onboarded() && !S.seen().length;
-    if (isNew && (!parts[0] || parts[0] === "insights" || parts[0] === "profile")) { location.replace("#/welcome"); return Promise.resolve(); }
-    if (parts[0] === "welcome" && !isNew && !replay) { location.replace("#/"); return Promise.resolve(); }
+    // A new visitor sees the intro. A trip link someone sent goes to that trip's invitation instead.
+    var isNew = !onboarded();
+    if (parts[0] === "welcome") { location.replace("#/intro"); return Promise.resolve(); }
+    if (isNew && (!parts[0] || parts[0] === "insights" || parts[0] === "profile")) { location.replace("#/intro"); return Promise.resolve(); }
+    if (parts[0] === "intro" && !isNew) { location.replace("#/"); return Promise.resolve(); }
+    if (parts[0] === "intro" && $(".slides")) { tracked = location.hash; introScreen(); return Promise.resolve(); }
     if (parts[0] === "share") { location.replace("#/trip/" + parts[1]); return Promise.resolve(); }
     if (parts[0] === "insights") { track("insights"); return insightsScreen(parts[1]); }
     if (parts[0] === "profile") { track("profile"); return profileScreen(); }
     var latest = ++turn, here = location.hash;
     if (parts[0] !== "trip") {
       shown = here;
-      var screen = { welcome: "welcome", name: "name", "new": "create", demo: "demo" }[parts[0]] || "home";
+      var screen = { intro: "intro", name: "name", "new": "create", demo: "demo" }[parts[0]] || "home";
       var firstTime = location.hash !== tracked;
       track(screen);
       if (screen === "home" && firstTime) T.event("home_viewed", { trips_count: S.seen().length });
-      if (parts[0] === "welcome") welcomeScreen();
+      if (screen === "demo" && firstTime) T.event("demo_opened", {});
+      if (parts[0] === "intro") introScreen();
       else if (parts[0] === "name") nameScreen();
       else if (parts[0] === "new") createScreen();
       else if (parts[0] === "demo") demoScreen();
@@ -1552,9 +1777,11 @@
       shown = here;
       if (!trip) { track("not_found"); return notFoundScreen(); }
       var firstOpen = !S.seen().some(function (t) { return t.id === trip.id; });
-      S.remember(trip);
+      var chosen = choices()[trip.id] !== undefined, newcomer = !onboarded();
+      // A new person's trip is added to Home only when they join.
+      if (!newcomer || chosen) S.remember(trip);
       if (S.logOpen(trip.id)) T.event("trip_opened", { first_open_on_device: firstOpen, friends: trip.friends.length });
-      var ask = !parts[2] && choices()[trip.id] === undefined && !notNow[trip.id];
+      var ask = (!parts[2] || newcomer) && !chosen && !notNow[trip.id];
       var page = ask ? "join" : !parts[2] ? "trip_home" : { add: "add_expense", edit: "edit_expense", first: "first_expense" }[parts[2]] || parts[2];
       track(/^[a-z_]+$/.test(page) ? page : "trip_home");
       if (ask) joinScreen(trip); else draw(trip);
@@ -1571,7 +1798,7 @@
     tracked = location.hash;
     T.event("screen_viewed", { screen: screen });
     if (screen === "settle") T.event("settle_viewed", {});
-    var step = { welcome: 1, name: 2, create: 3, first_expense: 4 }[screen];
+    var step = { intro: 1, name: 2, create: 3, first_expense: 4 }[screen];
     if (step && (!onboarded() || step === 4)) T.event("onboarding_viewed", { step: step });
   }
 
@@ -1608,7 +1835,7 @@
     saveTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
 
-  window.addEventListener("hashchange", function () { window.scrollTo(0, 0); render(); });
+  window.addEventListener("hashchange", function () { if (closeAsk) closeAsk(); window.scrollTo(0, 0); render(); });
   // Devices used before this welcome existed never see it, or the question about old trips.
   if (!onboarded()) {
     if (read(OLD_ONBOARDED) === "1") setOnboarded();

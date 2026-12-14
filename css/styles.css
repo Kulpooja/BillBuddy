@@ -460,3 +460,156 @@ button:disabled:active { transform: none; filter: none; }
 .bar p.split-line { display: flex; gap: var(--s1); }
 .split-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .split-line b { flex: none; font-weight: 500; }
+
+/* Intro slides, invitation, hints */
+main:has(> .intro), main:has(> .invite) { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom)); }
+.intro { flex: 1; display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.intro .skip { align-self: flex-end; min-width: var(--tap); }
+.slides { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.slides::-webkit-scrollbar { display: none; }
+.slide-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--s3); }
+.slide-page img { width: 100%; max-width: 300px; height: auto; aspect-ratio: 300 / 260; margin-bottom: var(--s3); }
+.slide-page h1 { font: 700 30px/1.25 var(--body); text-wrap: balance; }
+.slide-page p { font-size: var(--t-body); color: var(--muted); max-width: 320px; }
+.intro .dots { display: flex; justify-content: center; gap: var(--s2); }
+.intro .dots i { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--line); transition: width 200ms ease-out; }
+.intro .dots i.on { width: 24px; background: #bfe6e4; box-shadow: inset 0 0 0 1px var(--cta-line); }
+/* The same height on every slide, so the main button never moves. */
+.intro-actions { display: flex; flex-direction: column; gap: var(--s2); height: 108px; }
+.intro-actions .pill[hidden] { display: none; }
+.invite { flex: 1; display: flex; flex-direction: column; }
+.invite .lead { margin-top: var(--s4); max-width: 320px; color: var(--muted); }
+.demo-banner { display: flex; align-items: center; justify-content: center; gap: var(--s1); min-height: var(--tap); flex-wrap: wrap; }
+.join-hint { display: flex; align-items: center; gap: var(--s3); }
+.join-hint .link { flex: none; min-width: var(--tap); }
+
+/* Home spacing: 12px inside a section, 24px between sections */
+#home, #recent { display: flex; flex-direction: column; gap: var(--s3); }
+#recent:empty { display: none; }
+h2.label { margin: 0; }
+#home > h2.label, #home > .heading, #home > #recent { margin-top: var(--s3); }
+#home > :first-child { margin-top: 0; }
+.active { gap: var(--s3); }
+.active .pill.ringed { margin: var(--s1) 0; }
+.active .tip { padding: var(--s3) var(--s4); }
+
+/* Add expense spacing */
+.big-amount > div { gap: var(--s2); }
+.big-amount input:not([type]) { min-width: 1ch; max-width: 80%; field-sizing: fixed; }
+.paid-card label { margin-bottom: var(--s1); }
+.paid-card label + select { margin-top: 0; }
+.paid-card select { width: calc(100% + var(--s2)); margin-left: calc(-1 * var(--s2)); padding: 0 var(--s7) 0 var(--s2); border-radius: var(--r-s); }
+.paid-card select:focus-visible { outline-offset: 0; }
+#expense .link.accent { padding: 0; min-height: var(--tap); }
+#expense .link.left { align-self: flex-start; }
+#expense section.group { gap: var(--s2); }
+#expense section.group:has(> #differently:not([hidden])) { padding-bottom: var(--s2); }
+
+/* Breathing room, everywhere: 32px between sections, 16px inside them, 20px inside cards. */
+main, form, #expense .group { gap: var(--s4); }
+h2 { margin-top: var(--s4); }
+h2.label { margin: 0; }
+.card, .hero, .summary { padding: var(--s5); }
+.card > h2, .card.center h2 { margin-top: 0; }
+.card.center { padding: var(--s6) var(--s5); }
+.rows { gap: var(--s3); }
+.row { padding: var(--s4) var(--s5); }
+.heading.middle { margin-top: var(--s4); }
+label + input:not([type="radio"]):not([type="checkbox"]), label + select, .field-name + .picks { margin-top: calc(-1 * var(--s2)); }
+.paid-card label + select { margin-top: 0; }
+main:has(> #home), main:has(> .empty) { gap: var(--s5); }
+#home { gap: var(--s4); }
+#home > h2.label, #home > .heading, #home > #recent { margin-top: var(--s4); }
+#home > :first-child { margin-top: 0; }
+#recent { gap: var(--s4); }
+.recent { gap: var(--s4); }
+.active { gap: var(--s4); }
+.summary { gap: var(--s2); }
+.summary .pill.outline { margin-top: var(--s3); }
+.bar, .title { margin-bottom: var(--s1); }
+.chart-card label + select { margin-top: 0; }
+.me-card .grow { display: flex; flex-direction: column; gap: var(--s2); }
+.me-card label + input:not([type="radio"]):not([type="checkbox"]) { margin-top: 0; }
+
+/* Delete or leave a trip */
+.pill.outline.leave { color: var(--down); }
+#leave { margin-top: var(--s2); }
+.veil { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: var(--s5); background: rgba(0,0,0,0.65); }
+.dialog { width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s6); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); overflow-wrap: anywhere; }
+.dialog h2 { margin: 0; }
+.dialog p { color: var(--muted); margin-bottom: var(--s2); }
+.dialog .pill { flex: none; }
+
+/* ========== Input boxes: one style for every screen ========== */
+:root {
+  --field-h: 52px; --field-r: 14px; --field-text: 16px; --field-bg: var(--card); --field-line: #3a3c41;
+  --field-label: #a9abb0; --field-off: #7d8087; --field-focus: #bfe6e4; --warn-line: #f2c14e; --warn-text: #f5d58a;
+}
+:root[data-theme="light"] { --field-line: var(--line); --field-label: var(--muted); --field-focus: #3f8793; --warn-line: #9a6b00; --warn-text: #7a5400; }
+
+input, select, textarea, button { box-sizing: border-box; }
+input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), select, textarea {
+  -webkit-appearance: none; appearance: none; margin: 0; width: 100%; height: var(--field-h); min-height: var(--field-h);
+  padding: 0 var(--s4); font: 400 var(--field-text)/1.4 var(--body); color: var(--text); background-color: var(--field-bg);
+  border: 1px solid var(--field-line); border-radius: var(--field-r); box-shadow: none; scroll-margin: var(--s4) 0 160px;
+}
+select { padding-right: var(--s9); }
+/* Inside a card the box uses the page colour, so it still stands out. */
+.card input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), .card select { background-color: var(--bg); }
+input::placeholder, textarea::placeholder { color: var(--field-label); opacity: 1; }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--field-focus); box-shadow: 0 0 0 1px var(--field-focus); }
+input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):disabled, select:disabled { color: var(--field-off); border-color: var(--field-line); box-shadow: none; }
+input:not([type="radio"]):not([type="checkbox"]):not([type="file"])[aria-invalid="true"],
+#expense:has(#warnings .warn) input[data-exact], #expense:has(#warnings .warn) input[data-percent],
+#paid-many:has(#paid-count:not(.match)) input.exact { border-color: var(--warn-line); }
+
+/* Label, box, helper text */
+label[for]:not(.grow):not(.row), .field-name { font-size: 14px; font-weight: 500; color: var(--field-label); }
+main > label[for]:not(:first-child), main > .field-name, form > label[for]:not(:first-child), form > .group > label[for], .field-name { margin-top: var(--s1); }
+label[for] + input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), label[for] + select, label[for] + .money-field, .field-name + .picks { margin-top: calc(-1 * var(--s2)); }
+input + .hint, input + .error, .money-field + .hint, .money-field + .error { margin-top: -10px; }
+.hint, .error { line-height: 1.4; }
+.error { color: var(--warn-text); font-size: 13px; }
+h2 + form, h2 + label[for] { margin-top: calc(-1 * var(--s1)); }
+
+/* A box with a button beside it */
+.inline { gap: var(--s2); align-items: stretch; }
+.inline input:not([type="radio"]):not([type="checkbox"]) { flex: 1; min-width: 0; }
+.inline .pill, .pill.slate { flex: none; width: auto; height: var(--field-h); min-height: var(--field-h); min-width: 72px; padding: 0 18px; border-radius: var(--field-r); }
+
+/* The rupee sign sits inside the box, not in what is typed */
+.money-field { position: relative; display: block; flex: none; }
+.money-field > i { position: absolute; left: var(--s4); top: 50%; transform: translateY(-50%); font-style: normal; color: var(--field-label); pointer-events: none; }
+.money-field input:not([type="radio"]):not([type="checkbox"]):not([type="file"]) { padding-left: 34px; }
+
+/* The big amount */
+.big-amount { padding: var(--s6) 0; gap: var(--s2); }
+.big-amount > div { align-items: baseline; }
+.big-amount > div > span { font: 400 30px/1 var(--body); color: var(--field-label); }
+#expense .big-amount input#amount { width: auto; height: 64px; min-height: 64px; padding: 0; font: 700 48px/1.2 var(--body); text-align: center; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; }
+#expense .big-amount input#amount:focus { border-bottom-color: var(--field-focus); }
+
+/* Amounts per person */
+#people, #paid-many { gap: var(--s3); }
+#people { display: flex; flex-direction: column; }
+.split-row { min-height: 52px; }
+#expense .money-field.small > i { left: var(--s3); }
+#expense input.exact { width: 104px; flex: none; height: 44px; min-height: 44px; padding: 0 var(--s3); text-align: right; border-radius: 10px; font-variant-numeric: tabular-nums; background-color: var(--bg); }
+#expense .money-field.small input.exact { padding-left: 28px; }
+
+/* Chips: 36px to look at, 44px to tap */
+.picks { gap: var(--s2); }
+.pick { position: relative; min-height: 36px; height: 36px; padding: 0 14px; }
+.pick::after { content: ""; position: absolute; inset: -4px 0; }
+input + .picks { margin-top: calc(-1 * var(--s1)); }
+
+/* Above the keyboard (iPhone leaves fixed buttons underneath it otherwise) */
+#expense > .bottom { bottom: var(--keyboard, 0px); }
+div.onb-actions { bottom: var(--keyboard, 0px); }
+button.pill.onb-actions { bottom: calc(var(--keyboard, 0px) + var(--s4)); }
+#my-name, .chart-card select[data-me] { margin-top: 0; }
+#expense .paid-card label { margin-bottom: var(--s2); }
+#expense .paid-card select { height: var(--tap); min-height: var(--tap); margin: 0 0 0 calc(-1 * var(--s2)); width: calc(100% + var(--s2)); padding: 0 var(--s7) 0 var(--s2); background-color: transparent; border-color: transparent; border-radius: var(--r-s); font-weight: 600; }
+#expense .paid-card select:focus { border-color: var(--field-focus); }

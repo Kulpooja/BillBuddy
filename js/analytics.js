@@ -46,12 +46,6 @@ e.location.protocol&&"//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js".match(/^\/\
       if (!ready) { start(); return; }
       if (on) { window.mixpanel.clear_opt_in_out_tracking(); window.mixpanel.identify(window.Store.device()); }
       else window.mixpanel.opt_out_tracking({ delete_user: false });
-    },
-    // A new device id: start a new anonymous person.
-    reset: function () {
-      if (!ready || !allowed()) return;
-      window.mixpanel.reset();
-      window.mixpanel.identify(window.Store.device());
     }
   };
 })();

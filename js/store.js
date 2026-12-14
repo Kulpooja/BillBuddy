@@ -82,11 +82,13 @@
       return call("get_trip", { p_code: code }).then(function (trip) { if (trip) loaded[code] = trip; return trip; });
     },
     device: device,
-    forgetDevice: function () {
-      deviceNow = "";
-      try { localStorage.removeItem(DEVICE); } catch (e) { /* private mode */ }
-      return device();
+    // Takes a trip off this device's list. Nothing online is touched.
+    unremember: function (code) {
+      try { localStorage.setItem(SEEN, JSON.stringify(seen().filter(function (t) { return t.id !== code; }))); } catch (e) { /* private mode */ }
     },
+    // Only the creator may delete a trip; the database checks that again.
+    canDelete: function (code) { return call("can_delete_trip", { p_code: code, p_device: device(), p_actor: actor(code) }); },
+    deleteTrip: function (code) { return call("delete_trip", { p_code: code, p_device: device(), p_actor: actor(code) }); },
     // Records "opened" once per trip per browser session. True the first time.
     logOpen: function (code) {
       try {
