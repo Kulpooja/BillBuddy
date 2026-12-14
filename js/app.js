@@ -103,6 +103,8 @@
       if (box) { box.textContent = e.message; box.scrollIntoView({ block: "center" }); } else toast(e.message);
     });
   }
+  // Grey shapes in place of a blank screen while something loads.
+  var SKELETON = '<div class="skeleton" role="status"><span class="sr">Loading…</span><i></i><i></i><i></i></div>';
   var TAGLINE = '<p class="tagline">Split trip expenses with friends, stay buddies.</p>';
 
   function topBar(backTo, title, sub) {
@@ -218,7 +220,7 @@
     function largest(sign) { return sortedBy(counted.filter(function (x) { return x.balance * sign > 0; }), function (x) { return x.balance * sign; })[0]; }
     var button = "";
     if (net > 0) button = '<a class="pill outline" id="remind" target="_blank" rel="noopener" href="' + esc(reminderLink(largest(1).trip)) + '">Remind friends</a>';
-    else if (owe) button = '<a class="pill outline" href="#/trip/' + largest(-1).trip.id + '">Settle up</a>';
+    else if (owe) button = '<a class="pill outline" href="#/trip/' + largest(-1).trip.id + '/settle">Settle up</a>';
     return '<section class="summary' + (net < 0 ? " owing" : "") + '">' + headline +
       "<small>You owe " + M.rupees(owe) + " · You’re owed " + M.rupees(owed) + " · across " + plural(counted.length, "trip") + "</small>" + button + "</section>";
   }
@@ -287,7 +289,7 @@
     if (!seen.length) return emptyHome();
     var newTrip = '<div class="heading middle"><h2 class="label">Your trips</h2><a class="pill outline small" href="#/new">+ New trip</a></div>';
     // What this device remembers shows at once; the figures follow.
-    app.innerHTML = homeHead() + '<div id="home"><p class="hint" role="status">Loading…</p>' + newTrip + '<ul class="rows">' +
+    app.innerHTML = homeHead() + '<div id="home">' + SKELETON + newTrip + '<ul class="rows">' +
       seen.map(function (t) { return tripRow(t.id, t.name, plural(t.friends, "friend"), "", false); }).join("") + "</ul></div>" + tabBar("home");
 
     // Only the trips created or opened on this device are ever asked for.
@@ -310,7 +312,7 @@
         (active ? activeCard(active) : got.offline ? "" : '<a class="pill" href="#/new">' + icon("plus") + "New trip</a>") + newTrip + (rows ? '<ul class="rows">' + rows + "</ul>" : '<p class="hint">No other trips yet.</p>') +
         '<div id="recent"></div>';
 
-      if ($("#remind")) $("#remind").addEventListener("click", function () { T.event("link_shared", { method: "whatsapp" }); });
+      if ($("#remind")) $("#remind").addEventListener("click", function () { T.event("reminder_sent", {}); });
 
       recentActivity(sortedBy(list, function (x) { return x.updated; }).slice(0, 10).map(function (x) { return x.trip; })).then(function (events) {
         if (mine !== turn || !$("#recent") || !events.length) return;
@@ -339,7 +341,7 @@
       '<h1 class="question">What should friends call you?</h1>' +
       '<p class="hint">This is how you’ll show up in every trip and every split.</p>' +
       '<form id="name-form" novalidate><label for="call-me">Your name</label>' +
-      '<input id="call-me" maxlength="24" autocomplete="off" value="' + esc(name) + '">' +
+      '<input id="call-me" autocapitalize="words" maxlength="24" autocomplete="off" value="' + esc(name) + '">' +
       '<p class="row" id="preview" hidden></p><p class="error" role="alert"></p>' +
       '<button class="pill onb-actions" id="next">Continue</button></form>';
     function preview() {
@@ -368,12 +370,12 @@
     draft.friends = others;
     app.innerHTML = stepTop(onboarded() ? "#/" : "#/name", 2) +
       '<h1 class="question">Where are you headed?</h1>' +
-      '<label for="trip-name">Trip name</label><input id="trip-name" maxlength="40" autocomplete="off" value="' + esc(draft.name) + '">' +
+      '<label for="trip-name">Trip name</label><input id="trip-name" autocapitalize="words" maxlength="40" autocomplete="off" value="' + esc(draft.name) + '">' +
       '<div class="picks">' + QUICK.map(function (q) {
         return '<button type="button" class="pick" data-quick="' + q + '" aria-pressed="' + (draft.name === q) + '">' + q + "</button>";
       }).join("") + "</div>" +
       '<div class="heading"><label for="friend">Who’s coming?</label><span>' + (others.length + 1) + " added</span></div>" +
-      '<form id="add-friend" class="inline" novalidate><input id="friend" maxlength="24" autocomplete="off" placeholder="Friend’s name"><button class="pill slate">Add</button></form>' +
+      '<form id="add-friend" class="inline" novalidate><input id="friend" autocapitalize="words" maxlength="24" autocomplete="off" placeholder="Friend’s name"><button class="pill slate">Add</button></form>' +
       '<ul class="picks"><li class="pick mine">' + esc(me) + " (You)</li>" + others.map(function (n, i) {
         return '<li><button type="button" class="pick" data-remove="' + i + '" aria-label="Remove ' + esc(n) + '">' + esc(n) + " " + icon("close") + "</button></li>";
       }).join("") + "</ul>" +
@@ -878,28 +880,71 @@
   }
 
   /* ---------- Settle up ---------- */
-  function transferCard(trip, t, button) {
-    return '<li class="card"><div class="transfer"><span class="who">' + avatar(trip, t.from) + esc(friendName(trip, t.from)) + "</span>" + icon("arrow") +
-      '<span class="who">' + avatar(trip, t.to) + esc(friendName(trip, t.to)) + '</span><b class="money">' + M.rupees(t.amount) + "</b></div>" + button + "</li>";
-  }
+  // When each friend was last reminded, kept on this device: { "trip:friend": time }.
+  var REMINDED = "bb_reminded";
+  function reminded() { try { return JSON.parse(read(REMINDED)) || {}; } catch (e) { return {}; } }
 
   function settleScreen(trip) {
-    var list = M.transfers(trip);
-    var total = list.reduce(function (sum, t) { return sum + t.amount; }, 0);
-    var done = trip.payments.slice().reverse();
-    app.innerHTML =
-      topBar("#/trip/" + trip.id, "Settle up", trip.name) +
-      '<section class="hero"><div><span>Total to settle</span><strong>' + M.rupees(total) + '</strong></div><span class="chip">' + plural(list.length, "transfer") + "</span></section>" +
-      "<h2>Who pays whom</h2>" +
-      (list.length ? '<ul class="rows">' + list.map(function (t, i) {
-        return transferCard(trip, t, '<button type="button" class="pill" data-pay="' + i + '">' + icon("check") + "Mark as paid</button>");
-      }).join("") + "</ul>" : '<p class="card center">Everyone is settled. Nothing to pay.</p>') +
-      (done.length ? '<h2>Already paid</h2><ul class="rows">' + done.map(function (p) {
-        return transferCard(trip, p, '<div class="done"><span class="up">' + icon("check") + 'Settled</span><button type="button" class="link" data-undo="' + p.id + '">Undo</button></div>');
-      }).join("") + "</ul>" : "");
+    var base = "#/trip/" + trip.id, me = myId(trip), list = M.transfers(trip);
+    var done = trip.payments.slice().reverse(), before = M.directDebts(trip);
+    function name(id) { return esc(friendName(trip, id)); }
+    function section(title, rows) { return rows ? '<h2 class="label">' + title + '</h2><ul class="rows">' + rows + "</ul>" : ""; }
+    var pay = "", get = "", others = "";
+    list.forEach(function (t, i) {
+      var head = function (who, verb, cls, note) {
+        return '<div class="settle-line">' + avatar(trip, who) + '<span class="grow"><b>' + name(who) + "</b><small>" + verb + "</small>" + note + '</span><b class="money ' + cls + '">' + M.rupees(t.amount) + "</b></div>";
+      };
+      if (t.from === me) {
+        pay += '<li class="card">' + head(t.to, "You pay them", "owe", "") +
+          '<div class="two"><button type="button" class="pill outline" data-copy="' + i + '">Copy ' + M.rupees(t.amount) + "</button>" +
+          '<button type="button" class="pill" data-pay="' + i + '">Mark as paid</button></div></li>';
+      } else if (t.to === me) {
+        var at = reminded()[trip.id + ":" + t.from];
+        var message = "Hi " + friendName(trip, t.from) + ", a friendly reminder: you owe me " + M.rupees(t.amount) + " for " + trip.name +
+          ". Details on BillBuddy 👉 " + location.href.split("#")[0] + base;
+        get += '<li class="card">' + head(t.from, "Pays you", "due", '<small data-when="' + i + '">' + (at ? "Reminded " + ago(at) : "") + "</small>") +
+          '<div class="two"><a class="pill outline" data-remind="' + i + '" target="_blank" rel="noopener" href="' + esc("https://wa.me/?text=" + encodeURIComponent(message)) + '">Remind on WhatsApp</a>' +
+          '<button type="button" class="pill outline" data-pay="' + i + '">Mark received</button></div></li>';
+      } else {
+        others += '<li class="settle-other"><span class="grow">' + name(t.from) + " pays " + name(t.to) + '</span><b class="money">' + M.rupees(t.amount) + "</b>" +
+          '<button type="button" class="link" data-pay="' + i + '">Mark paid</button></li>';
+      }
+    });
+    var settled = done.map(function (x) {
+      return '<li class="settle-other"><span class="grow">' + (x.from === me ? "You" : name(x.from)) + " paid " + (x.to === me ? "you" : name(x.to)) + " " + M.rupees(x.amount) +
+        '</span><span class="tag even">Settled</span><button type="button" class="link" data-undo="' + x.id + '">Undo</button></li>';
+    }).join("");
 
+    var top = "";
+    if (!trip.expenses.length) top = '<p class="card center">No expenses yet, so there is nothing to settle.</p>';
+    else if (!list.length) top = '<section class="card center"><h2>All settled 🎉</h2><p>Nobody owes anything on this trip.</p></section>';
+    // Only before any payment, so both numbers describe the same thing.
+    else if (!done.length && before > list.length) top = '<p class="strip">Simplified: ' + plural(list.length, "payment") + " instead of " + before + " settle everyone.</p>";
+
+    app.innerHTML =
+      '<header class="bar expense-head"><a class="round" href="' + base + '" aria-label="Back">' + icon("back") + "</a>" +
+      '<div><p class="split-line"><span>' + esc(trip.name) + "</span><b> · " + M.rupees(M.total(trip)) + ' spent</b></p><h1>Settle up</h1></div></header>' +
+      top + section("You pay", pay) + section("You get", get) + section(me ? "Between others" : "Payments", others) + section("Settled", settled) +
+      (!me && list.length ? '<p class="hint">Choose who you are in Profile to see your own payments first.</p>' : "");
+
+    on("[data-copy]", "click", function (e) {
+      var t = list[Number(e.currentTarget.getAttribute("data-copy"))];
+      var fail = function () { prompt("Copy this amount:", t.amount); };
+      if (navigator.clipboard) navigator.clipboard.writeText(String(t.amount)).then(function () { toast(M.rupees(t.amount) + " copied."); }, fail); else fail();
+    });
+    on("[data-remind]", "click", function (e) {
+      var i = e.currentTarget.getAttribute("data-remind"), t = list[Number(i)], all = reminded();
+      all[trip.id + ":" + t.from] = Date.now();
+      write(REMINDED, JSON.stringify(all));
+      $('[data-when="' + i + '"]').textContent = "Reminded just now";
+      T.event("reminder_sent", { amount: t.amount });
+    });
     on("[data-pay]", "click", function (e) {
       var button = e.currentTarget, t = list[Number(button.getAttribute("data-pay"))];
+      var question = t.from === me ? "Did you pay " + friendName(trip, t.to) + " " + M.rupees(t.amount) + "?" :
+        t.to === me ? "Did " + friendName(trip, t.from) + " pay you " + M.rupees(t.amount) + "?" :
+        "Did " + friendName(trip, t.from) + " pay " + friendName(trip, t.to) + " " + M.rupees(t.amount) + "?";
+      if (!confirm(question)) return;
       button.disabled = true;
       // The database refuses if someone else changed the trip meanwhile, so nothing is paid twice.
       S.addPayment(trip.id, t, trip.version).then(function () { T.event("payment_marked", { amount: t.amount }); })
@@ -925,9 +970,8 @@
       "<h2>" + (p.balance < 0 ? "Pay these people" : p.balance > 0 ? "Who pays them" : "Nothing left to pay") + "</h2>" +
       (mine.length ? '<ul class="rows">' + mine.map(function (t) {
         var other = t.from === id ? t.to : t.from;
-        return '<li class="row">' + avatar(trip, other) + '<span class="grow">' +
-          esc(t.from === id ? "Pay " + friendName(trip, other) : friendName(trip, other) + " pays") +
-          '</span><b class="money">' + M.rupees(t.amount) + "</b></li>";
+        return '<li class="row">' + avatar(trip, other) + '<span class="grow"><b>' + esc(friendName(trip, other)) + "</b><small>" +
+          (t.from === id ? "To pay" : "Pays") + '</small></span><b class="money">' + M.rupees(t.amount) + "</b></li>";
       }).join("") + '</ul><a class="pill quiet" href="#/trip/' + trip.id + '/settle">Go to settle up</a>' : "") +
       (involved.length ? "<h2>Their expenses</h2>" + expenseRows(trip, involved) : "");
   }
@@ -944,7 +988,7 @@
     });
     app.innerHTML =
       topBar("#/trip/" + trip.id, "Friends", trip.name) +
-      '<form id="add-friend" class="inline"><input id="friend" maxlength="24" autocomplete="off" aria-label="Friend’s name" placeholder="Friend’s name"><button class="pill slate">Add</button></form>' +
+      '<form id="add-friend" class="inline"><input id="friend" autocapitalize="words" maxlength="24" autocomplete="off" aria-label="Friend’s name" placeholder="Friend’s name"><button class="pill slate">Add</button></form>' +
       '<p class="error" role="alert"></p>' +
       '<ul class="rows">' + trip.friends.map(function (f) {
         return '<li class="row"><label class="photo-pick">' + avatar(trip, f.id) + '<span class="camera">' + icon("camera") + "</span>" +
@@ -1093,7 +1137,7 @@
         return '<li><label class="row who-row"><input type="radio" name="who" value="' + f.id + '"' + (f.id === chosen ? " checked" : "") + ">" +
           '<span class="grow">' + esc(f.name) + "</span><small>" + owes(people[f.id].balance) + "</small></label></li>";
       }).join("") + '<li><label class="row who-row"><input type="radio" name="who" value="new"><span class="grow">I’m not on the list</span></label></li></ul></fieldset>' +
-      '<input id="who-name" maxlength="24" autocomplete="off" aria-label="Your name" placeholder="Your name" hidden>' +
+      '<input id="who-name" autocapitalize="words" maxlength="24" autocomplete="off" aria-label="Your name" placeholder="Your name" hidden>' +
       '<p class="error" role="alert"></p>' +
       '<div class="onb-actions"><button class="pill" id="join-go"></button>' +
       '<p class="hint centred">No sign-up needed. You can switch later in Profile.</p>' +
@@ -1104,8 +1148,9 @@
       $("#join-go").textContent = name ? "Join as " + name : "Join trip";
       $("#join-go").disabled = !name;
     }
-    function finish(fresh, id) {
+    function finish(fresh, id, added) {
       saveMine(fresh.id, id);
+      T.event("joined_via_link", { friends: fresh.friends.length, added_self: !!added });
       var p = profile();
       if (!p.name) { p.name = friendName(fresh, id); saveProfile(p); }
       window.scrollTo(0, 0);
@@ -1128,7 +1173,7 @@
       var here = location.hash;
       act($("#join-go"), S.addFriend(trip.id, name).then(function () { return S.get(trip.id); }).then(function (fresh) {
         trip = fresh;
-      }), function () { if (location.hash === here) { S.remember(trip); finish(trip, idByName(trip, name)); } });
+      }), function () { if (location.hash === here) { S.remember(trip); finish(trip, idByName(trip, name), true); } });
     });
     label();
   }
@@ -1318,7 +1363,7 @@
       bindLinkForm();
     }
     if (!S.seen().length && !tripId) { shown = here; empty(); return Promise.resolve(); }
-    app.innerHTML = title + '<p class="hint" role="status">Loading…</p>' + tabBar("insights");
+    app.innerHTML = title + SKELETON + tabBar("insights");
     return loadSeen(tripId).then(function (got) {
       if (mine !== turn) return;
       if (got.offline) { shown = ""; return offlineScreen(tripId); }
@@ -1358,16 +1403,19 @@
     shown = location.hash;
     app.innerHTML = '<header class="title"><div><p class="brand"><img src="assets/logo.svg" alt="" width="36" height="36">BillBuddy</p><h1>Profile</h1></div>' + themeButton() + "</header>" +
       '<section class="card me-card"><span class="avatar c0 large" id="initials" aria-hidden="true">' + esc(initials(p.name)) + "</span>" +
-      '<div class="grow"><label for="my-name">Change my name</label><input id="my-name" maxlength="24" autocomplete="off" placeholder="For example, Asha" value="' + esc(p.name) + '"></div></section>' +
+      '<div class="grow"><label for="my-name">Change my name</label><input id="my-name" autocapitalize="words" maxlength="24" autocomplete="off" placeholder="For example, Asha" value="' + esc(p.name) + '"></div></section>' +
       '<p class="hint" id="found" role="status"></p>' +
       '<ul class="tiles" id="summary"></ul>' +
       '<div id="who-each"></div>' +
       "<h2>Notifications</h2><ul class=\"rows\">" +
       toggle("alerts", "New expense alerts", "A message when a friend adds an expense to the trip you have open.", p.alerts) +
       "</ul>" +
-      "<h2>Privacy</h2><ul class=\"rows\">" +
-      toggle("usage", "Share anonymous usage data", "Helps improve BillBuddy. No names, trip names or links are sent.", T.allowed()) + "</ul>" +
-      '<p class="hint">BillBuddy records which device made each change in a trip, so friends can see the trip’s activity.</p>' +
+      "<h2>Privacy</h2>" +
+      '<section class="card privacy"><p><b>What we store</b>Trips, friends’ names, expenses and payments, and which device made each change, so friends can see the trip’s activity.</p>' +
+      '<p><b>What we don’t store</b>No email, phone number or bank details.</p>' +
+      '<p><b>Usage</b>How the app is used is measured anonymously, to improve it. No names or trip names are sent.</p>' +
+      '<p>Anyone with a trip link can see and change that trip.</p></section>' +
+      '<ul class="rows">' + toggle("usage", "Share anonymous usage data", "Turn off to send nothing about how you use BillBuddy.", T.allowed()) + "</ul>" +
       '<button type="button" class="pill quiet" id="replay">Replay intro</button>' +
       '<button type="button" class="pill quiet" id="forget-device">Forget this device</button>' +
       '<button type="button" class="pill danger" id="forget">Delete trip</button>' +
@@ -1498,7 +1546,7 @@
       else homeScreen();
       return Promise.resolve();
     }
-    if (shown !== here) app.innerHTML = '<p class="hint" role="status">Loading…</p>';
+    if (shown !== here) app.innerHTML = SKELETON;
     return S.get(parts[1]).then(function (trip) {
       if (latest !== turn) return;
       shown = here;
@@ -1522,8 +1570,9 @@
     if (location.hash === tracked) return;
     tracked = location.hash;
     T.event("screen_viewed", { screen: screen });
+    if (screen === "settle") T.event("settle_viewed", {});
     var step = { welcome: 1, name: 2, create: 3, first_expense: 4 }[screen];
-    if (step && (!onboarded() || step === 4)) T.event("onboarding_step", { step: step });
+    if (step && (!onboarded() || step === 4)) T.event("onboarding_viewed", { step: step });
   }
 
   // Show friends' changes: check again now and then on screens where nothing is being typed.

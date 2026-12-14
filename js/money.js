@@ -147,6 +147,27 @@
     return list;
   }
 
+  // How many separate "X owes Y" pairs the expenses create before they are combined.
+  // Used for "3 payments instead of 6". Payments already made are not counted here.
+  function directDebts(trip) {
+    var pairs = {};
+    trip.expenses.forEach(function (e) {
+      var paid = paidBy(e), share = e.shares || split(e.amount, e.split), owes = {}, gets = {}, total = 0;
+      trip.friends.forEach(function (f) {
+        var net = (paid[f.id] || 0) - (share[f.id] || 0);
+        if (net < 0) owes[f.id] = -net;
+        if (net > 0) { gets[f.id] = net; total += net; }
+      });
+      Object.keys(owes).forEach(function (from) {
+        Object.keys(gets).forEach(function (to) {
+          var sign = from < to ? 1 : -1, key = from < to ? from + "|" + to : to + "|" + from;
+          pairs[key] = (pairs[key] || 0) + sign * owes[from] * gets[to] / total;
+        });
+      });
+    });
+    return Object.keys(pairs).filter(function (k) { return Math.abs(pairs[k]) >= 0.5; }).length;
+  }
+
   // Accepts "2400" or "2,400". Returns null for anything that is not whole rupees above zero.
   function parseAmount(text) {
     var clean = String(text).replace(/[,\s₹]/g, "");
@@ -158,6 +179,6 @@
   function rupees(n) { return "₹" + Math.abs(n).toLocaleString("en-IN"); }
 
   window.Money = {
-    split: split, computeShares: computeShares, exactStatus: exactStatus, percentStatus: percentStatus, paidBy: paidBy, total: total, budgetStatus: budgetStatus, summary: summary, transfers: transfers, parseAmount: parseAmount, rupees: rupees
+    split: split, computeShares: computeShares, exactStatus: exactStatus, percentStatus: percentStatus, paidBy: paidBy, directDebts: directDebts, total: total, budgetStatus: budgetStatus, summary: summary, transfers: transfers, parseAmount: parseAmount, rupees: rupees
   };
 })();

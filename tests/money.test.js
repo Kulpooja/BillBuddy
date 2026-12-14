@@ -118,4 +118,22 @@ test("check 6: exact ₹2,800 of ₹3,000 cannot be saved", function () {
   assert.strictEqual(M.computeShares(3000, "exact", inputs, names, "pooja"), null);
 });
 
+test("settle: a chain of debts becomes one payment", function () {
+  // Riya owes Pooja 100, Kabir owes Riya 100: Kabir can simply pay Pooja.
+  var t = { friends: [{ id: "a" }, { id: "b" }, { id: "c" }], payments: [], expenses: [
+    { payer: "a", amount: 100, split: ["b"], shares: { b: 100 } }, { payer: "b", amount: 100, split: ["c"], shares: { c: 100 } }] };
+  assert.strictEqual(M.directDebts(t), 2);
+  assert.deepStrictEqual(M.transfers(t), [{ from: "c", to: "a", amount: 100 }]);
+});
+test("settle: debts in both directions between two people count once", function () {
+  var t = { friends: [{ id: "a" }, { id: "b" }], payments: [], expenses: [
+    { payer: "a", amount: 300, split: ["b"], shares: { b: 300 } }, { payer: "b", amount: 100, split: ["a"], shares: { a: 100 } }] };
+  assert.strictEqual(M.directDebts(t), 1);
+  assert.deepStrictEqual(M.transfers(t), [{ from: "b", to: "a", amount: 200 }]);
+});
+test("settle: once paid, nothing is left", function () {
+  var t = { friends: [{ id: "a" }, { id: "b" }], expenses: [{ payer: "a", amount: 200, split: ["a", "b"] }], payments: [{ from: "b", to: "a", amount: 100 }] };
+  assert.deepStrictEqual(M.transfers(t), []);
+});
+
 console.log("\nALL " + count + " PASSED");
