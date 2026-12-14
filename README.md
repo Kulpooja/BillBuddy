@@ -7,11 +7,11 @@ Double-click `index.html`. Nothing to install. It needs the internet.
 
 ## What it does
 - Create a trip and add friends
-- Add, edit and delete expenses in whole rupees, split equally, by exact amounts or by shares
+- Add, edit and delete expenses in whole rupees, split equally, by exact amounts, by percent or by shares, with one or several payers
 - Set an optional trip budget
 - See what each person paid, their share and their balance
 - Settle up and mark payments as paid
-- Tabs for Trips, Insights (charts) and Profile (your name, theme)
+- Tabs for Home (what you owe, your trips), Insights (charts) and Profile (your name, theme)
 
 Trip photos and their credits are in `images/`.
 

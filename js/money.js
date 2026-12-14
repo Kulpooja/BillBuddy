@@ -33,21 +33,56 @@
     return { left: left, text: text };
   }
 
+  // "Percent" mode: how much of 100% is still unassigned.
+  function percentStatus(inputs, ids) {
+    var left = Math.round(ids.reduce(function (sum, id) { return sum - (inputs[id] || 0); }, 100) * 100) / 100;
+    var text = left > 0 ? left + "% left to assign" : left < 0 ? -left + "% too much" : "All assigned";
+    return { left: left, text: text };
+  }
+
+  // Rounded-down part for each person, by weight; the leftover rupees all go to one person.
+  function toPayer(amount, ids, weights, whole, payer) {
+    var shares = {}, given = 0;
+    ids.forEach(function (id) {
+      shares[id] = Math.floor(Math.round(amount * weights[id] * 100) / Math.round(whole * 100));
+      given += shares[id];
+    });
+    shares[ids.indexOf(payer) >= 0 ? payer : ids[0]] += amount - given;
+    return shares;
+  }
+
   // Rupees per person for any mode. The result always adds up to the amount;
-  // when that is impossible (exact numbers that do not add up, or no shares at all) it is null.
-  function computeShares(amount, mode, inputs, friendIds) {
+  // when that is impossible (numbers that do not add up, or no shares at all) it is null.
+  // Leftover rupees from rounding go to the payer, or to the first person if the payer is not in the split.
+  function computeShares(amount, mode, inputs, friendIds, payer) {
     var values = {};
     friendIds.forEach(function (id) {
       var v = inputs && inputs[id];
       values[id] = v === undefined || v === "" ? (mode === "shares" ? 1 : 0) : Number(v);
     });
     if (!friendIds.length) return null;
-    if (mode === "shares") return byShares(amount, friendIds, values);
+    var usable = friendIds.every(function (id) { return values[id] >= 0; });
     if (mode === "exact") {
-      var whole = friendIds.every(function (id) { return values[id] >= 0 && values[id] % 1 === 0; });
+      var whole = usable && friendIds.every(function (id) { return values[id] % 1 === 0; });
       return whole && exactStatus(amount, values, friendIds).left === 0 ? values : null;
     }
-    return split(amount, friendIds);
+    if (mode === "percent") {
+      return usable && percentStatus(values, friendIds).left === 0 ? toPayer(amount, friendIds, values, 100, payer) : null;
+    }
+    var weights = values;
+    if (mode !== "shares") { weights = {}; friendIds.forEach(function (id) { weights[id] = 1; }); }
+    var total = friendIds.reduce(function (sum, id) { return sum + weights[id]; }, 0);
+    if (!total) return null;
+    if (payer) return toPayer(amount, friendIds, weights, total, payer);
+    return mode === "shares" ? byShares(amount, friendIds, weights) : split(amount, friendIds);
+  }
+
+  // What each person paid on one expense. Older expenses have a single payer.
+  function paidBy(e) {
+    if (e.paid) return e.paid;
+    var one = {};
+    one[e.payer] = e.amount;
+    return one;
   }
 
   function total(trip) { return trip.expenses.reduce(function (sum, e) { return sum + e.amount; }, 0); }
@@ -68,8 +103,12 @@
     var people = {};
     trip.friends.forEach(function (f) { people[f.id] = { paid: 0, share: 0, balance: 0 }; });
     trip.expenses.forEach(function (e) {
-      people[e.payer].paid += e.amount;
-      people[e.payer].balance += e.amount;
+      var paid = paidBy(e);
+      Object.keys(paid).forEach(function (id) {
+        if (!people[id]) return;
+        people[id].paid += paid[id];
+        people[id].balance += paid[id];
+      });
       var shares = e.shares || split(e.amount, e.split);
       Object.keys(shares).forEach(function (id) {
         if (!people[id]) return;
@@ -119,6 +158,6 @@
   function rupees(n) { return "₹" + Math.abs(n).toLocaleString("en-IN"); }
 
   window.Money = {
-    split: split, computeShares: computeShares, exactStatus: exactStatus, total: total, budgetStatus: budgetStatus, summary: summary, transfers: transfers, parseAmount: parseAmount, rupees: rupees
+    split: split, computeShares: computeShares, exactStatus: exactStatus, percentStatus: percentStatus, paidBy: paidBy, total: total, budgetStatus: budgetStatus, summary: summary, transfers: transfers, parseAmount: parseAmount, rupees: rupees
   };
 })();

@@ -67,4 +67,55 @@ test("stored shares are used when present", function () {
   assert.deepStrictEqual([people.a.balance, people.b.balance, people.c.balance], [100, -90, -10]);
 });
 
+test("leftover rupees go to the payer", function () {
+  assert.deepStrictEqual(M.computeShares(1000, "equal", {}, ["a", "b", "c"], "b"), { a: 333, b: 334, c: 333 });
+  assert.deepStrictEqual(M.computeShares(100, "shares", {}, ["a", "b", "c"], "c"), { a: 33, b: 33, c: 34 });
+});
+test("payer not in the split: leftover goes to the first person", function () {
+  assert.deepStrictEqual(M.computeShares(100, "equal", {}, ["b", "c", "d"], "a"), { b: 34, c: 33, d: 33 });
+});
+test("percent: 50, 30, 20 of 999, leftover to the payer", function () {
+  assert.deepStrictEqual(M.computeShares(999, "percent", { a: 50, b: 30, c: 20 }, ["a", "b", "c"], "a"), { a: 501, b: 299, c: 199 });
+});
+test("percent: 33.33, 33.33, 33.34 is accepted; 99% is not", function () {
+  assert.strictEqual(sum(M.computeShares(100, "percent", { a: 33.33, b: 33.33, c: 33.34 }, ["a", "b", "c"], "a")), 100);
+  assert.strictEqual(M.computeShares(100, "percent", { a: 50, b: 49 }, ["a", "b"], "a"), null);
+  assert.strictEqual(M.percentStatus({ a: 50, b: 49 }, ["a", "b"]).text, "1% left to assign");
+});
+test("two payers: balances use what each paid", function () {
+  var people = M.summary(trip([{ payer: "a", amount: 900, paid: { a: 600, b: 300 }, split: ["a", "b", "c"], shares: { a: 300, b: 300, c: 300 } }]));
+  assert.deepStrictEqual([people.a.balance, people.b.balance, people.c.balance], [300, 0, -300]);
+});
+
+// The six checks asked for with the new split screens.
+var names = ["pooja", "riya", "kabir"];
+function mini(expense) { return { friends: names.map(function (n) { return { id: n }; }), expenses: [expense], payments: [] }; }
+test("check 1: ₹1,000 equal among 3, the payer gets the spare rupee", function () {
+  assert.deepStrictEqual(M.computeShares(1000, "equal", {}, names, "pooja"), { pooja: 334, riya: 333, kabir: 333 });
+});
+test("check 2: ₹3,000 with Arjun unticked, two people pay ₹1,500 each", function () {
+  assert.deepStrictEqual(M.computeShares(3000, "equal", {}, ["pooja", "riya"], "pooja"), { pooja: 1500, riya: 1500 });
+});
+test("check 3: percent is only accepted when it totals 100", function () {
+  assert.strictEqual(M.computeShares(3000, "percent", { pooja: 50, riya: 30, kabir: 10 }, names, "pooja"), null);
+  assert.deepStrictEqual(M.computeShares(3000, "percent", { pooja: 50, riya: 30, kabir: 20 }, names, "pooja"), { pooja: 1500, riya: 900, kabir: 600 });
+});
+test("check 4a: paid 2,000 + 1,000 with an exact 2,000/1,000 split, nobody owes", function () {
+  var t = mini({ payer: "pooja", amount: 3000, paid: { pooja: 2000, riya: 1000 }, split: ["pooja", "riya"], shares: { pooja: 2000, riya: 1000 } });
+  assert.deepStrictEqual(M.transfers(t), []);
+});
+test("check 4b: same payers, equal split, Riya owes Pooja ₹500", function () {
+  var t = mini({ payer: "pooja", amount: 3000, paid: { pooja: 2000, riya: 1000 }, split: ["pooja", "riya"], shares: { pooja: 1500, riya: 1500 } });
+  assert.deepStrictEqual(M.transfers(t), [{ from: "riya", to: "pooja", amount: 500 }]);
+});
+test("check 5: an old trip's balances are unchanged", function () {
+  var people = M.summary(mini({ payer: "pooja", amount: 1000, split: names }));
+  assert.deepStrictEqual([people.pooja.balance, people.riya.balance, people.kabir.balance], [666, -333, -333]);
+});
+test("check 6: exact ₹2,800 of ₹3,000 cannot be saved", function () {
+  var inputs = { pooja: 1200, riya: 1000, kabir: 600 };
+  assert.strictEqual(M.exactStatus(3000, inputs, names).text, "₹200 left to assign");
+  assert.strictEqual(M.computeShares(3000, "exact", inputs, names, "pooja"), null);
+});
+
 console.log("\nALL " + count + " PASSED");
