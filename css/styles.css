@@ -475,11 +475,9 @@ main:has(> .intro), main:has(> .invite) { min-height: 100vh; min-height: 100dvh;
 .intro .dots i { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--line); transition: width 200ms ease-out; }
 .intro .dots i.on { width: 24px; background: #bfe6e4; box-shadow: inset 0 0 0 1px var(--cta-line); }
 /* The same height on every slide, so the main button never moves. */
-.intro-actions { display: flex; flex-direction: column; gap: var(--s2); height: 108px; }
-.intro-actions .pill[hidden] { display: none; }
+.intro-actions { display: flex; flex-direction: column; }
 .invite { flex: 1; display: flex; flex-direction: column; }
 .invite .lead { margin-top: var(--s4); max-width: 320px; color: var(--muted); }
-.demo-banner { display: flex; align-items: center; justify-content: center; gap: var(--s1); min-height: var(--tap); flex-wrap: wrap; }
 .join-hint { display: flex; align-items: center; gap: var(--s3); }
 .join-hint .link { flex: none; min-width: var(--tap); }
 
@@ -613,3 +611,8 @@ button.pill.onb-actions { bottom: calc(var(--keyboard, 0px) + var(--s4)); }
 #expense .paid-card label { margin-bottom: var(--s2); }
 #expense .paid-card select { height: var(--tap); min-height: var(--tap); margin: 0 0 0 calc(-1 * var(--s2)); width: calc(100% + var(--s2)); padding: 0 var(--s7) 0 var(--s2); background-color: transparent; border-color: transparent; border-radius: var(--r-s); font-weight: 600; }
 #expense .paid-card select:focus { border-color: var(--field-focus); }
+
+/* One main button, pinned 36px from the bottom (above the tabs on Home) */
+main:has(> .intro) { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
+main:has(> .empty-cta) { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.empty-cta { margin-top: auto; flex: none; }

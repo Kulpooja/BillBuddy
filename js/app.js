@@ -137,7 +137,7 @@
   // "Which one are you" for each trip: { tripId: friendId }. "" means do not ask.
   var ME = "split-with-friends.me";
   var ONBOARDED = "bb_onboarded", OLD_ONBOARDED = "split-with-friends.onboarded", NAME = "bb_my_name";
-  var TIP = "bb_tip_first_expense", FIRSTS = "bb_first_expense", DEMO = "bb_demo";
+  var TIP = "bb_tip_first_expense", FIRSTS = "bb_first_expense";
   function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function write(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
   function drop(key) { try { localStorage.removeItem(key); } catch (e) { /* private mode */ } }
@@ -281,9 +281,10 @@
     app.innerHTML = homeHead() +
       '<section class="card center empty">' + logo(112) + "<h2>No trips yet</h2>" +
       "<p>Planning a trip with friends? Create it here and everyone can add their expenses from one link.</p>" +
-      '<a class="pill" href="#/new">Create your first trip</a><a class="link" href="#/demo">See a demo trip</a></section>' +
+      '</section>' +
       '<div class="row tip-row"><span class="badge-icon">' + icon("link") + '</span><span class="grow"><b>Got a trip link from a friend?</b>' +
-      "<small>Open it and the trip will appear here automatically.</small></span></div>" + tabBar("home");
+      "<small>Open it and the trip will appear here automatically.</small></span></div>" +
+      '<a class="pill empty-cta" href="#/new">Create your first trip</a>' + tabBar("home");
   }
 
   function homeScreen() {
@@ -483,12 +484,11 @@
   }
 
   // The summary card: the total, one column per friend for what they paid, and the budget.
-  function ledger(trip, people, total, me, noLink) {
+  function ledger(trip, people, total, me) {
     var max = trip.friends.reduce(function (m, f) { return Math.max(m, people[f.id].paid); }, 0);
     function who(f) { return f.id === me ? "You" : f.name; }
     var summary = "Paid by each friend: " + trip.friends.map(function (f) { return who(f) + " " + M.rupees(people[f.id].paid); }).join(", ");
     var link = '<a class="text-link" href="#/trip/' + trip.id + '/budget">' + (trip.budget ? "Edit budget" : "Set a budget") + "</a>";
-    if (noLink) link = "";
     var budget = link;
     if (trip.budget) {
       var b = M.budgetStatus(total, trip.budget);
@@ -1204,7 +1204,6 @@
     $$(".dots i").forEach(function (d, i) { d.className = i === next ? "on" : ""; });
     $(".dots").setAttribute("aria-label", "Screen " + (next + 1) + " of 3");
     $("#next-slide").textContent = next === 2 ? "Get started" : "Next";
-    $("#intro-demo").hidden = next !== 2;
     $$(".slide-page").forEach(function (page, i) { page.setAttribute("aria-hidden", String(i !== next)); });
     T.event("intro_viewed", { slide: next + 1 });
   }
@@ -1235,7 +1234,7 @@
       }).join("") + "</div>" +
       '<p class="dots" role="img"><i></i><i></i><i></i></p>' +
       '<div class="intro-actions"><button type="button" class="pill" id="next-slide"></button>' +
-      '<a class="pill outline" id="intro-demo" href="#/demo">See a demo trip</a></div></div>';
+      '</div></div>';
     var strip = $(".slides");
     strip.scrollLeft = wanted * strip.clientWidth;
     markSlide(wanted);
@@ -1383,36 +1382,6 @@
       }), function () { if (location.hash === here) finish(trip, idByName(trip, name), true); });
     });
     label();
-  }
-
-  /* ---------- Demo trip: made up here on the page. Never sent to the online database. ---------- */
-  function demoTrip() {
-    var me = profile().name || "You", day1 = Date.now() - 3 * 86400000;
-    var friends = [{ id: "d1", name: me }, { id: "d2", name: "Riya" }, { id: "d3", name: "Arjun" }, { id: "d4", name: "Meera" }];
-    var all = ["d1", "d2", "d3", "d4"];
-    var expenses = [["Homestay", 4800, "d1", 0, "stay"], ["Cab from airport", 1200, "d2", 0, "travel"], ["Beach shack dinner", 2600, "d3", 1, "food"],
-      ["Scooter rent", 1500, "d4", 2, "travel"], ["Chai and snacks", 400, "d1", 2, "food"]].map(function (x, i) {
-      return { id: "x" + i, title: x[0], amount: x[1], payer: x[2], split: all, splitMode: "equal", category: x[4], createdAt: day1 + x[3] * 86400000 };
-    });
-    return { id: "demo", name: "Goa Roadtrip (Demo)", budget: null, friends: friends, expenses: expenses, payments: [] };
-  }
-
-  function demoScreen() {
-    var trip = demoTrip(), me = "d1";
-    write(DEMO, "1");
-    app.innerHTML =
-      '<header class="title"><a class="round peach" href="#/" aria-label="Back">' + icon("back") + "</a>" +
-      '<div class="grow"><p>Sample trip</p><h1>' + esc(trip.name) + '</h1></div><span class="tag down">Demo</span></header>' +
-      '<a class="strip demo-banner" href="' + (profile().name && onboarded() ? "#/new" : "#/name") + '">This is a demo · <b>Start your own trip</b></a>' +
-      '<p class="hint">This is made-up data to look around. Nothing here is saved online.</p>' +
-      ledger(trip, M.summary(trip), M.total(trip), me, true) +
-      '<section class="card"><h2>Who owes whom</h2><ul class="owes">' + oweLines(trip, me) + "</ul></section>" +
-      '<h2>Expenses</h2><ul class="rows">' + trip.expenses.map(function (e) {
-        return '<li class="row">' + expenseIcon(e.title, e.category) + '<span class="grow"><b>' + esc(e.title) + "</b><small>Paid by " +
-          paidText(trip, e, me) + '</small></span><b class="money">' + M.rupees(e.amount) + "</b></li>";
-      }).join("") + "</ul>" +
-      '<button type="button" class="pill danger" id="delete-demo">Delete demo</button>';
-    $("#delete-demo").addEventListener("click", function () { drop(DEMO); go("#/"); });
   }
 
   /* ---------- Trips from this device ---------- */
@@ -1759,15 +1728,13 @@
     var latest = ++turn, here = location.hash;
     if (parts[0] !== "trip") {
       shown = here;
-      var screen = { intro: "intro", name: "name", "new": "create", demo: "demo" }[parts[0]] || "home";
+      var screen = { intro: "intro", name: "name", "new": "create" }[parts[0]] || "home";
       var firstTime = location.hash !== tracked;
       track(screen);
       if (screen === "home" && firstTime) T.event("home_viewed", { trips_count: S.seen().length });
-      if (screen === "demo" && firstTime) T.event("demo_opened", {});
       if (parts[0] === "intro") introScreen();
       else if (parts[0] === "name") nameScreen();
       else if (parts[0] === "new") createScreen();
-      else if (parts[0] === "demo") demoScreen();
       else homeScreen();
       return Promise.resolve();
     }
@@ -1836,6 +1803,9 @@
   });
 
   window.addEventListener("hashchange", function () { if (closeAsk) closeAsk(); window.scrollTo(0, 0); render(); });
+  // The demo trip was removed: forget that this device ever opened it.
+  drop("bb_demo");
+  if (route()[0] === "demo") location.replace("#/");
   // Devices used before this welcome existed never see it, or the question about old trips.
   if (!onboarded()) {
     if (read(OLD_ONBOARDED) === "1") setOnboarded();
